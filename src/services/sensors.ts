@@ -1,8 +1,14 @@
 import type { Prisma, PrismaClient } from "@prisma/client";
 import type { z } from "zod";
-import { notFound } from "../lib/http-errors.js";
+import { conflict, HttpError, notFound } from "../lib/http-errors.js";
+import { generateSensorAccessKey } from "../lib/sensor-key.js";
 import { paginationMeta, toSkipTake } from "../schemas/common.js";
-import type { listMeasurementsQuerySchema, listSensorsQuerySchema } from "../schemas/domain.js";
+import type {
+  createSensorBodySchema,
+  listMeasurementsQuerySchema,
+  listSensorsQuerySchema,
+  updateSensorBodySchema,
+} from "../schemas/domain.js";
 
 // accessKeyHash n'est jamais selectionne : il ne doit pas sortir de la base.
 const sensorSelect = {
@@ -112,5 +118,150 @@ export async function listSensorMeasurements(
       batteryPct: m.batteryPct,
     })),
     pagination: paginationMeta(query, total),
+  };
+}
+
+export async function createSensor(
+  prisma: PrismaClient,
+  input: z.infer<typeof createSensorBodySchema>,
+) {
+  const existingCode = await prisma.sensor.findUnique({
+    where: { code: input.code },
+    select: { id: true },
+  });
+  if (existingCode) {
+    throw conflict("Un capteur utilise deja ce code");
+  }
+
+  let resolvedZoneId = input.zoneId;
+  if (resolvedZoneId) {
+    const zone = await prisma.zone.findUnique({
+      where: { id: resolvedZoneId },
+      select: { id: true },
+    });
+    if (!zone) throw notFound("Zone");
+  } else {
+    const [coveringZone] = await prisma.$queryRaw<{ id: string }[]>`
+      SELECT id::text AS id
+      FROM zones
+      WHERE is_active AND ST_Covers(geometry, ST_SetSRID(ST_MakePoint(${input.longitude}, ${input.latitude}), 4326))
+      ORDER BY ST_Area(geometry) ASC
+      LIMIT 1`;
+    if (!coveringZone) {
+      throw new HttpError(
+        400,
+        "VALIDATION_ERROR",
+        "Aucune zone active ne couvre cette position ; renseignez zoneId ou verifiez les coordonnees",
+      );
+    }
+    resolvedZoneId = coveringZone.id;
+  }
+
+  const { plainKey, hash } = generateSensorAccessKey();
+
+  const [created] = await prisma.$queryRaw<{ id: string }[]>`
+    INSERT INTO sensors (id, code, name, zone_id, position, type, access_key_hash, status, updated_at)
+    VALUES (
+      gen_random_uuid(),
+      ${input.code},
+      ${input.name ?? null},
+      ${resolvedZoneId}::uuid,
+      ST_SetSRID(ST_MakePoint(${input.longitude}, ${input.latitude}), 4326),
+      ${input.type}::sensor_type,
+      ${hash},
+      ${input.status}::sensor_status,
+      now()
+    )
+    RETURNING id::text AS id`;
+
+  const sensor = await getSensor(prisma, created!.id);
+  return { ...sensor, accessKey: plainKey };
+}
+
+export async function updateSensor(
+  prisma: PrismaClient,
+  id: string,
+  input: z.infer<typeof updateSensorBodySchema>,
+) {
+  const existing = await prisma.sensor.findUnique({
+    where: { id },
+    select: { id: true },
+  });
+  if (!existing) throw notFound("Capteur");
+
+  if (input.zoneId !== undefined) {
+    const zone = await prisma.zone.findUnique({
+      where: { id: input.zoneId },
+      select: { id: true },
+    });
+    if (!zone) throw notFound("Zone");
+  }
+
+  if (
+    input.name !== undefined ||
+    input.zoneId !== undefined ||
+    input.type !== undefined ||
+    input.status !== undefined
+  ) {
+    await prisma.sensor.update({
+      where: { id },
+      data: {
+        ...(input.name !== undefined && { name: input.name }),
+        ...(input.zoneId !== undefined && { zoneId: input.zoneId }),
+        ...(input.type !== undefined && { type: input.type }),
+        ...(input.status !== undefined && { status: input.status }),
+      },
+    });
+  }
+
+  if (input.latitude !== undefined && input.longitude !== undefined) {
+    await prisma.$executeRaw`
+      UPDATE sensors
+      SET position = ST_SetSRID(ST_MakePoint(${input.longitude}, ${input.latitude}), 4326),
+          updated_at = now()
+      WHERE id = ${id}::uuid`;
+  }
+
+  return getSensor(prisma, id);
+}
+
+export async function rotateSensorKey(prisma: PrismaClient, id: string) {
+  const existing = await prisma.sensor.findUnique({
+    where: { id },
+    select: { id: true, code: true },
+  });
+  if (!existing) throw notFound("Capteur");
+
+  const { plainKey, hash } = generateSensorAccessKey();
+  await prisma.sensor.update({
+    where: { id },
+    data: { accessKeyHash: hash },
+  });
+
+  return {
+    sensorId: existing.id,
+    code: existing.code,
+    accessKey: plainKey,
+  };
+}
+
+export async function markOfflineSensors(
+  prisma: PrismaClient,
+  thresholdMinutes: number,
+  now = new Date(),
+) {
+  const cutoff = new Date(now.getTime() - thresholdMinutes * 60_000);
+  const rows = await prisma.$queryRaw<{ id: string; code: string }[]>`
+    UPDATE sensors
+    SET status = 'HORS_LIGNE'::sensor_status,
+        updated_at = now()
+    WHERE status = 'ACTIF'::sensor_status
+      AND COALESCE(last_communication, created_at) < ${cutoff}
+    RETURNING id::text AS id, code`;
+
+  return {
+    thresholdMinutes,
+    markedOfflineCount: rows.length,
+    sensors: rows,
   };
 }

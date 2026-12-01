@@ -43,7 +43,7 @@ export function alertContent(level: AlertLevel, zoneName: string) {
   };
 }
 
-function alertNumber(now: Date) {
+export function alertNumber(now: Date) {
   const day = now.toISOString().slice(0, 10).replaceAll("-", "");
   return `ALR-${day}-${randomUUID().slice(0, 6).toUpperCase()}`;
 }

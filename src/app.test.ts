@@ -4,7 +4,7 @@ import { buildApp } from "./app.js";
 import { type AppConfig, ConfigError, loadConfig } from "./config.js";
 
 test("GET /health reports that the API and database are available", async (t) => {
-  const app = buildApp({ logger: false, databaseCheck: async () => {} });
+  const app = buildApp({ logger: false, databaseCheck: async () => { } });
   t.after(() => app.close());
 
   const response = await app.inject({
@@ -37,7 +37,7 @@ test("GET /health reports database unavailability while liveness stays healthy",
 // Les cas suivants sont rejetes avant tout acces a la base : aucune connexion n'est necessaire.
 
 function buildOfflineApp(t: { after: (fn: () => unknown) => void }) {
-  const app = buildApp({ logger: false, databaseCheck: async () => {} });
+  const app = buildApp({ logger: false, databaseCheck: async () => { } });
   t.after(() => app.close());
   return app;
 }
@@ -135,6 +135,7 @@ test("loadConfig applies defaults when variables are absent or empty", () => {
     rateLimitMax: 120,
     jwtSecret: "hydroalert-dev-jwt-secret-change-in-production",
     jwtExpiresIn: "24h",
+    sensorOfflineMinutes: 30,
   });
 });
 
@@ -219,7 +220,7 @@ function buildConfiguredApp(
   t: { after: (fn: () => unknown) => void },
   config: Partial<AppConfig>,
 ) {
-  const app = buildApp({ logger: false, databaseCheck: async () => {}, config });
+  const app = buildApp({ logger: false, databaseCheck: async () => { }, config });
   t.after(() => app.close());
   return app;
 }

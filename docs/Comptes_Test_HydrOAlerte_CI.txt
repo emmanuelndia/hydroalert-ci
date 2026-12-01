@@ -1,0 +1,51 @@
+Comptes de test - HydrO'Alerte CI
+
+
+Mot de passe commun (tous les comptes ci-dessous) :
+- HydroAlert2026!
+
+Connexion possible (POST /auth/login) avec l'e-mail, l'identifiant (username) ou le telephone.
+
+
+1. Citoyen (CITOYEN)
+- id                 : 60000000-0000-4000-8000-000000000001
+- fullName           : Kouassi Yao (Citoyen demo)
+- username           : citoyen.demo
+- email              : citoyen@hydroalert.local
+- phone              : +2250700000001
+- role               : CITOYEN
+- agentRequestStatus : NONE
+- isActive           : true
+
+
+2. Agent (AGENT)
+- id                 : 60000000-0000-4000-8000-000000000002
+- fullName           : Traore Moussa (Agent demo)
+- username           : agent.demo
+- email              : agent@hydroalert.local
+- phone              : +2250700000002
+- role               : AGENT
+- agentRequestStatus : APPROVED
+- isActive           : true
+
+
+3. Superviseur (SUPERVISEUR)
+- id                 : 60000000-0000-4000-8000-000000000003
+- fullName           : Bamba Fatou (Superviseur demo)
+- username           : superviseur.demo
+- email              : superviseur@hydroalert.local
+- phone              : +2250700000003
+- role               : SUPERVISEUR
+- agentRequestStatus : NONE
+- isActive           : true
+
+
+4. Administrateur (ADMINISTRATEUR)
+- id                 : 60000000-0000-4000-8000-000000000004
+- fullName           : Admin Test (Admin demo)
+- username           : admin.demo
+- email              : admin@hydroalert.local
+- phone              : +2250700000004
+- role               : ADMINISTRATEUR
+- agentRequestStatus : NONE
+- isActive           : true

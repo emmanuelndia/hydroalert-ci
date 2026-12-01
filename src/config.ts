@@ -33,6 +33,7 @@ const envSchema = z
     RATE_LIMIT_MAX: z.coerce.number().int().min(0).max(100_000).default(120),
     JWT_SECRET: z.string().min(32, "JWT_SECRET doit contenir au moins 32 caracteres").optional(),
     JWT_EXPIRES_IN: z.string().trim().min(1).default("24h"),
+    SENSOR_OFFLINE_MINUTES: z.coerce.number().int().min(1).max(10_080).default(30),
   })
   .refine((env) => env.NODE_ENV !== "production" || env.CORS_ORIGINS !== undefined, {
     message: "CORS_ORIGINS est obligatoire en production (liste d'origines separees par des virgules)",
@@ -68,6 +69,8 @@ export type AppConfig = {
   jwtSecret: string;
   /** Duree de validite des jetons JWT (ex. "24h"). */
   jwtExpiresIn: string;
+  /** Delai sans communication avant qu'un capteur actif soit marque HORS_LIGNE (minutes). */
+  sensorOfflineMinutes: number;
 };
 
 export class ConfigError extends Error {
@@ -116,5 +119,6 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
     rateLimitMax: parsed.RATE_LIMIT_MAX,
     jwtSecret: parsed.JWT_SECRET ?? "hydroalert-dev-jwt-secret-change-in-production",
     jwtExpiresIn: parsed.JWT_EXPIRES_IN,
+    sensorOfflineMinutes: parsed.SENSOR_OFFLINE_MINUTES,
   };
 }

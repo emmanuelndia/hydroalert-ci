@@ -60,6 +60,12 @@ const VERSION_HISTORY = [
     changes:
       "Authentification et comptes (lot 4) : POST /auth/register (citoyen ou demande agent), POST /auth/login (JWT Bearer via e-mail, identifiant ou telephone), gestion du profil et appareils (/me, /me/devices), administration et validation des agents (/users, reserve a ADMINISTRATEUR).",
   },
+  {
+    version: "0.5.0",
+    date: "01/12/2026",
+    changes:
+      "Gestion operationnelle (lots 5, 6 et 7, reservee a SUPERVISEUR / ADMINISTRATEUR) : cycle de vie des alertes (POST /alerts, validate, PATCH, resolve, cancel), administration des zones GeoJSON (POST/PATCH /zones) et gestion des capteurs (POST/PATCH /sensors, rotate-key, check-offline).",
+  },
 ];
 
 /** Adresse de l'API, lue dans servers[0].url de la specification (variable API_PUBLIC_URL). */

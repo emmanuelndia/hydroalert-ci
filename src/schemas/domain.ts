@@ -39,6 +39,24 @@ export const listZonesQuerySchema = paginationQuerySchema.extend({
   isActive: booleanQuerySchema.optional(),
 });
 
+export const createZoneBodySchema = z.object({
+  name: z.string().trim().min(1).max(150),
+  description: z.string().trim().max(2000).nullable().optional(),
+  geometry: z.unknown().describe("Geometrie GeoJSON (Polygon, MultiPolygon, Feature ou FeatureCollection)"),
+  isActive: z.boolean().default(true),
+});
+
+export const updateZoneBodySchema = z
+  .object({
+    name: z.string().trim().min(1).max(150).optional(),
+    description: z.string().trim().max(2000).nullable().optional(),
+    geometry: z.unknown().optional(),
+    isActive: z.boolean().optional(),
+  })
+  .refine((data) => Object.keys(data).length > 0, {
+    message: "Au moins un champ a modifier doit etre fourni",
+  });
+
 /* ---------- Capteurs ---------- */
 
 export const sensorSchema = z.object({
@@ -60,6 +78,57 @@ export const listSensorsQuerySchema = paginationQuerySchema.extend({
   zoneId: z.uuid().optional(),
   status: z.enum(SensorStatus).optional(),
   type: z.enum(SensorType).optional(),
+});
+
+export const createSensorBodySchema = z.object({
+  code: z
+    .string()
+    .trim()
+    .min(2)
+    .max(64)
+    .regex(/^[a-zA-Z0-9_-]+$/, "Code capteur alphanumerique (- et _ autorises)"),
+  name: z.string().trim().min(1).max(150).nullable().optional(),
+  zoneId: z.uuid().optional(),
+  type: z.enum(SensorType),
+  status: z.enum(["ACTIF", "EN_MAINTENANCE"]).default("ACTIF"),
+  latitude: z.number().min(-90).max(90),
+  longitude: z.number().min(-180).max(180),
+});
+
+export const updateSensorBodySchema = z
+  .object({
+    name: z.string().trim().min(1).max(150).nullable().optional(),
+    zoneId: z.uuid().optional(),
+    type: z.enum(SensorType).optional(),
+    status: z.enum(SensorStatus).optional(),
+    latitude: z.number().min(-90).max(90).optional(),
+    longitude: z.number().min(-180).max(180).optional(),
+  })
+  .refine(
+    (data) => (data.latitude === undefined) === (data.longitude === undefined),
+    {
+      message: "latitude et longitude doivent etre fournies ensemble",
+      path: ["latitude"],
+    },
+  )
+  .refine((data) => Object.keys(data).length > 0, {
+    message: "Au moins un champ a modifier doit etre fourni",
+  });
+
+export const sensorCreatedResponseSchema = sensorSchema.extend({
+  accessKey: z.string().describe("Cle d'acces en clair, affichee une seule fois a la creation"),
+});
+
+export const rotateSensorKeyResponseSchema = z.object({
+  sensorId: z.uuid(),
+  code: z.string(),
+  accessKey: z.string().describe("Nouvelle cle d'acces en clair, affichee une seule fois"),
+});
+
+export const checkOfflineResponseSchema = z.object({
+  thresholdMinutes: z.number().int(),
+  markedOfflineCount: z.number().int(),
+  sensors: z.array(z.object({ id: z.uuid(), code: z.string() })),
 });
 
 /* ---------- Mesures ---------- */
@@ -109,6 +178,27 @@ export const listAlertsQuerySchema = paginationQuerySchema.extend({
   status: z.enum(AlertStatus).optional(),
   level: z.enum(AlertLevel).optional(),
 });
+
+export const createAlertBodySchema = z.object({
+  zoneId: z.uuid(),
+  level: z.enum(AlertLevel),
+  title: z.string().trim().min(1).max(200).optional(),
+  message: z.string().trim().min(1).max(2000),
+  startsAt: z.iso
+    .datetime({ offset: true })
+    .transform((value) => new Date(value))
+    .optional(),
+});
+
+export const updateAlertBodySchema = z
+  .object({
+    level: z.enum(AlertLevel).optional(),
+    title: z.string().trim().min(1).max(200).optional(),
+    message: z.string().trim().min(1).max(2000).optional(),
+  })
+  .refine((data) => Object.keys(data).length > 0, {
+    message: "Au moins un champ a modifier doit etre fourni",
+  });
 
 /* ---------- Predictions ---------- */
 

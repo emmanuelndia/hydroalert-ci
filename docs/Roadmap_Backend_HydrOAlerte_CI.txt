@@ -70,20 +70,20 @@ Lot 4 - Utilisateurs, authentification et autorisations
 
 
 Lot 5 - Capteurs et reception des mesures
-- [ ] Creer les endpoints de gestion des capteurs necessaires au prototype.
-- [ ] Mettre en place l'authentification des capteurs.
+- [x] Creer les endpoints de gestion des capteurs necessaires au prototype. (POST /sensors, PATCH /sensors/:id, POST /sensors/:id/rotate-key)
+- [ ] Mettre en place l'authentification des capteurs. (empreinte SHA-256 en place ; verification sur ingestion MQTT/HTTP a finaliser avec le contrat IoT)
 - [ ] Implementer la reception MQTT avec Mosquitto selon le contrat IoT.
 - [x] Valider le schema, les unites, l'horodatage et les limites numeriques des mesures. (contrat provisoire, a aligner sur le contrat IoT)
 - [x] Enregistrer les mesures et l'heure de reception.
 - [x] Mettre a jour la derniere communication et l'etat connu du capteur.
 - [x] Eviter les doublons selon une regle d'idempotence definie. (provisoire : capteur + date de mesure)
 - [x] Ajouter un simulateur de capteurs ou des donnees de test. (pnpm simulate)
-- [ ] Detecter les capteurs silencieux selon un delai convenu.
+- [x] Detecter les capteurs silencieux selon un delai convenu. (POST /sensors/check-offline, SENSOR_OFFLINE_MINUTES)
 - [ ] Tester les mesures valides, invalides, non authentifiees et retransmises.
 
 
 Lot 6 - Zones, PostGIS et georeperage
-- [x] Enregistrer et modifier les zones avec des geometries valides. (outil pnpm zone:import ; route protegee a ajouter apres le lot 4)
+- [x] Enregistrer et modifier les zones avec des geometries valides. (POST /zones, PATCH /zones/:id, et outil pnpm zone:import)
 - [ ] Stocker les positions des capteurs et des signalements en PostGIS. (capteurs : fait ; signalements : lot 9)
 - [x] Associer les capteurs et positions aux zones correspondantes. (rattachement a la plus petite zone active qui contient le capteur)
 - [x] Ajouter les requetes geographiques necessaires avec SQL brut si Prisma ne suffit pas.
@@ -99,8 +99,8 @@ Lot 7 - Predictions et regles d'alerte
 - [ ] Definir un comportement explicite en cas de reponse invalide ou d'indisponibilite du service IA.
 - [ ] Ajouter une regle de risque simulee uniquement si elle est validee pour la demonstration. (regle provisoire implementee et desactivee en production ; validation de l'equipe attendue)
 - [x] Creer l'alerte lorsque les conditions retenues sont satisfaites. (politique provisoire, voir Regles_Metier section 17)
-- [ ] Gerer les statuts : attente de validation, active, resolue ou annulee.
-- [ ] Permettre aux utilisateurs autorises de valider, modifier ou resoudre une alerte.
+- [x] Gerer les statuts : attente de validation, active, resolue ou annulee.
+- [x] Permettre aux utilisateurs autorises de valider, modifier ou resoudre une alerte. (POST /alerts, validate, PATCH, resolve, cancel)
 - [x] Eviter les alertes actives en double pour une meme zone et un meme niveau.
 - [x] Conserver l'historique des predictions et alertes. (GET /predictions)
 - [ ] Tester les seuils, changements de niveau, validations et cas anti-doublon.
