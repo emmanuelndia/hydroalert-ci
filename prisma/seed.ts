@@ -8,6 +8,7 @@
  */
 import "dotenv/config";
 import { PrismaClient } from "@prisma/client";
+import { hashPassword } from "../src/lib/password.js";
 
 const prisma = new PrismaClient();
 
@@ -23,6 +24,12 @@ const SEED_IDS = {
     vigilance: "40000000-0000-4000-8000-000000000002",
   },
   alert: "50000000-0000-4000-8000-000000000001",
+  users: {
+    citizen: "60000000-0000-4000-8000-000000000001",
+    agent: "60000000-0000-4000-8000-000000000002",
+    supervisor: "60000000-0000-4000-8000-000000000003",
+    admin: "60000000-0000-4000-8000-000000000004",
+  },
 } as const;
 
 /** Debut fixe de la serie de mesures (UTC) : 24 mesures horaires a partir de cette date. */
@@ -144,12 +151,64 @@ async function main() {
     ],
   });
 
+  const demoPasswordHash = await hashPassword("HydroAlert2026!");
+  await prisma.user.createMany({
+    skipDuplicates: true,
+    data: [
+      {
+        id: SEED_IDS.users.citizen,
+        fullName: "Kouassi Yao (Citoyen demo)",
+        username: "citoyen.demo",
+        email: "citoyen@hydroalert.local",
+        phone: "+2250700000001",
+        passwordHash: demoPasswordHash,
+        role: "CITOYEN",
+        agentRequestStatus: "NONE",
+        isActive: true,
+      },
+      {
+        id: SEED_IDS.users.agent,
+        fullName: "Traore Moussa (Agent demo)",
+        username: "agent.demo",
+        email: "agent@hydroalert.local",
+        phone: "+2250700000002",
+        passwordHash: demoPasswordHash,
+        role: "AGENT",
+        agentRequestStatus: "APPROVED",
+        isActive: true,
+      },
+      {
+        id: SEED_IDS.users.supervisor,
+        fullName: "Bamba Fatou (Superviseur demo)",
+        username: "superviseur.demo",
+        email: "superviseur@hydroalert.local",
+        phone: "+2250700000003",
+        passwordHash: demoPasswordHash,
+        role: "SUPERVISEUR",
+        agentRequestStatus: "NONE",
+        isActive: true,
+      },
+      {
+        id: SEED_IDS.users.admin,
+        fullName: "Admin Test (Admin demo)",
+        username: "admin.demo",
+        email: "admin@hydroalert.local",
+        phone: "+2250700000004",
+        passwordHash: demoPasswordHash,
+        role: "ADMINISTRATEUR",
+        agentRequestStatus: "NONE",
+        isActive: true,
+      },
+    ],
+  });
+
   const counts = {
     zones: await prisma.zone.count(),
     sensors: await prisma.sensor.count(),
     measurements: await prisma.measurement.count(),
     predictions: await prisma.prediction.count(),
     alerts: await prisma.alert.count(),
+    users: await prisma.user.count(),
   };
   console.log("Seed termine :", counts);
 }

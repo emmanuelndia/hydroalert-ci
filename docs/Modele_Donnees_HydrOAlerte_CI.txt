@@ -7,6 +7,7 @@ Proposition de modele pour le perimetre backend. Les champs et statuts sont a va
 
 - id
 - nom
+- identifiant
 - telephone
 - email
 - motDePasseHash
@@ -23,8 +24,10 @@ Roles possibles :
 - ADMINISTRATEUR
 
 Remarques :
-- Le telephone peut etre l'identifiant principal si l'inscription se fait par SMS.
-- Le mot de passe n'est pas necessaire si l'equipe choisit une authentification uniquement par code SMS.
+- La connexion par mot de passe accepte l'e-mail, l'identifiant ou le telephone.
+- Si identifiant est un nom d'utilisateur distinct, il doit etre unique ; l'unicite et la verification de l'e-mail et du telephone restent a definir.
+- Les citoyens peuvent s'inscrire ; une demande avec role AGENT doit etre approuvee par un administrateur avant activation des droits d'agent.
+- Le role initial d'un compte citoyen est CITOYEN ; SUPERVISEUR et ADMINISTRATEUR ne sont pas attribues par inscription libre.
 - Un utilisateur peut suivre plusieurs zones, enregistrer plusieurs appareils et creer des signalements ou demandes SOS.
 
 
@@ -423,3 +426,84 @@ Remarques :
 - La migration est appliquee sur la base de developpement et sur la base de test.
 - Les donnees fictives (prisma/seed.ts) utilisent des UUID fixes ; le polygone de Riviera 9 Kilos y est approximatif et devra etre remplace par le polygone officiel.
 - Les autres entites du modele restent hors de cette premiere migration.
+- Migration 20261126120000_measurement_idempotency : une seule mesure par capteur et par date de mesure (index unique sensor_id + measured_at).
+
+
+19. Etat d'implementation et correspondance des noms
+
+Le modele ci-dessus utilise des noms francais. Dans le projet, chaque champ a deux autres noms :
+- le nom en base de donnees (snake_case, anglais), utilise dans PostgreSQL ;
+- le nom dans l'API (camelCase, anglais), celui que recoivent et envoient les applications web, mobile, IA et IoT.
+
+Documents de reference generes depuis le code :
+- docs/API_HydrOAlerte_CI_v<version>.docx (pnpm docs:api) : le contrat pour les autres modules.
+- docs/Dictionnaire_Donnees_HydrOAlerte_CI_v<nombre de migrations>.docx (pnpm docs:db) : le detail des tables reelles (types, contraintes, index), a regenerer apres chaque migration.
+
+Etat des entites :
+- Implementees : Zone (zones), Capteur (sensors), MesureCapteur (measurements), PredictionRisque (predictions), Alerte (alerts).
+- Prevues, pas encore en base : Utilisateur, ZoneSuivie, AppareilNotification, Notification, Signalement,
+  ConfirmationSignalement, DemandeSOS, Refuge, AuditLog, ParametreAlerte.
+
+Correspondance des champs implementes (nom du modele -> base -> API) :
+
+Zone (zones)
+- id -> id -> id
+- nom -> name -> name
+- description -> description -> description
+- geometrie -> geometry -> geometry (GeoJSON)
+- active -> is_active -> isActive
+- dateCreation -> created_at -> createdAt
+- dateModification -> updated_at -> updatedAt
+
+Capteur (sensors)
+- codeCapteur -> code -> code
+- nom -> name -> name
+- zoneId -> zone_id -> zoneId
+- position -> position -> latitude et longitude
+- typeCapteur -> type -> type
+- cleAccesHash -> access_key_hash -> jamais expose
+- statut -> status -> status
+- batteriePct -> battery_pct -> batteryPct
+- derniereCommunication -> last_communication -> lastCommunication
+- dateCreation / dateModification -> created_at / updated_at -> createdAt / updatedAt
+
+MesureCapteur (measurements)
+- capteurId -> sensor_id -> sensorId
+- dateMesure -> measured_at -> measuredAt
+- niveauEauCm -> water_level_cm -> waterLevelCm
+- pluieMm -> rain_mm -> rainMm
+- debit -> flow_rate -> flowRate
+- batteriePct -> battery_pct -> batteryPct
+- chargeUtile -> raw_payload -> non expose
+- dateReception -> received_at -> receivedAt
+
+PredictionRisque (predictions)
+- zoneId -> zone_id -> zoneId
+- scoreRisque -> risk_score -> riskScore
+- niveauRisque -> risk_level -> riskLevel
+- probabilite -> probability -> probability
+- horizonHeures -> horizon_hours -> horizonHours
+- originePrediction -> origin -> origin
+- versionModele -> model_version -> modelVersion
+- resumeDonnees -> input_summary -> non expose
+- datePrediction -> predicted_at -> predictedAt
+- dateCreation -> created_at -> createdAt
+
+Alerte (alerts)
+- numeroAlerte -> number -> number
+- zoneId -> zone_id -> zoneId
+- predictionId -> prediction_id -> predictionId
+- creeeParUtilisateurId -> created_by_user_id -> non expose
+- niveau -> level -> level
+- titre -> title -> title
+- message -> message -> message
+- statut -> status -> status
+- validationRequise -> requires_validation -> requiresValidation
+- valideeParUtilisateurId -> validated_by_user_id -> non expose
+- dateValidation -> validated_at -> validatedAt
+- dateDebut -> starts_at -> startsAt
+- dateFin -> ends_at -> endsAt
+- dateCreation / dateModification -> created_at / updated_at -> createdAt / updatedAt
+
+Les colonnes « non expose » restent internes au backend. La correspondance exacte, a jour, figure dans la colonne
+« Nom dans l'API » du dictionnaire de donnees.

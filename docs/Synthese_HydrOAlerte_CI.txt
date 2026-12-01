@@ -181,8 +181,10 @@ Perimetre :
 
 12. Securite et donnees personnelles
 
-- Les besoins back-end proposent des comptes avec mots de passe haches, des jetons JWT et des roles.
-- Les roles envisages comprennent citoyen, agent ou autorite, superviseur et administrateur ; leur liste doit etre harmonisee.
+- Les citoyens et agents peuvent s'inscrire ; l'attribution des droits sensibles d'un agent est soumise a la validation d'un administrateur.
+- La connexion retenue utilise un mot de passe et accepte une adresse e-mail, un identifiant ou un numero de telephone comme identifiant de connexion.
+- Les roles retenus sont citoyen, agent, superviseur et administrateur. Le role SUPERVISEUR couvre le cycle de vie des alertes (validation, creation manuelle, resolution, annulation), la gestion des zones et capteurs, ainsi que l'assignation/reassignation des signalements et SOS aux agents (mode hybride avec auto-assignation par l'agent). L'ADMINISTRATEUR conserve la gestion des comptes, roles, parametres globaux et audit. La matrice route-par-route reste a finaliser pour le lot 4.
+- Les notifications push personnalisees et le suivi de zones necessitent un compte et un appareil associe. Les SMS de diffusion generale peuvent atteindre un numero sans compte applicatif ; le ciblage et le consentement restent a cadrer.
 - Les routes privees doivent etre protegees selon le role.
 - Les identifiants des capteurs doivent etre authentifies avant l'enregistrement de mesures.
 - Les cles et mots de passe doivent etre stockes dans un fichier .env non versionne.

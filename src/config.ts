@@ -25,12 +25,22 @@ const envSchema = z
     RISK_EVALUATOR: z.enum(["rule", "none"]).optional(),
     RULE_CRITICAL_WATER_LEVEL_CM: z.coerce.number().positive().max(1000).default(100),
     ALERT_VALIDATION_LEVELS: alertLevelListSchema.optional(),
-    TRUST_PROXY: z.enum(["true", "false"]).default("false"),
+    // "false", "true" (deconseille : X-Forwarded-For falsifiable) ou nombre de proxys de confiance (ex. "1" sur Render).
+    TRUST_PROXY: z
+      .string()
+      .regex(/^(true|false|[0-9]{1,2})$/, "Valeur attendue : false, true ou un nombre de proxys (ex. 1)")
+      .default("false"),
     RATE_LIMIT_MAX: z.coerce.number().int().min(0).max(100_000).default(120),
+    JWT_SECRET: z.string().min(32, "JWT_SECRET doit contenir au moins 32 caracteres").optional(),
+    JWT_EXPIRES_IN: z.string().trim().min(1).default("24h"),
   })
   .refine((env) => env.NODE_ENV !== "production" || env.CORS_ORIGINS !== undefined, {
     message: "CORS_ORIGINS est obligatoire en production (liste d'origines separees par des virgules)",
     path: ["CORS_ORIGINS"],
+  })
+  .refine((env) => env.NODE_ENV !== "production" || env.JWT_SECRET !== undefined, {
+    message: "JWT_SECRET est obligatoire en production (>= 32 caracteres)",
+    path: ["JWT_SECRET"],
   });
 
 export type AppConfig = {
@@ -47,10 +57,17 @@ export type AppConfig = {
   ruleCriticalWaterLevelCm: number;
   /** Niveaux d'alerte qui attendent une validation humaine avant diffusion. */
   alertValidationLevels: AlertLevel[];
-  /** Derriere un proxy (Render), lire l'adresse du client dans X-Forwarded-For. */
-  trustProxy: boolean;
+  /**
+   * Proxys de confiance devant l'API : false (aucun), un nombre de proxys (recommande, ex. 1 sur Render),
+   * ou true (tous : l'adresse la plus a gauche de X-Forwarded-For, falsifiable par le client).
+   */
+  trustProxy: boolean | number;
   /** Requetes autorisees par minute et par adresse IP ; 0 desactive la limite. */
   rateLimitMax: number;
+  /** Secret de signature des jetons JWT. */
+  jwtSecret: string;
+  /** Duree de validite des jetons JWT (ex. "24h"). */
+  jwtExpiresIn: string;
 };
 
 export class ConfigError extends Error {
@@ -94,7 +111,10 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
     riskEvaluator: parsed.RISK_EVALUATOR ?? (parsed.NODE_ENV === "production" ? "none" : "rule"),
     ruleCriticalWaterLevelCm: parsed.RULE_CRITICAL_WATER_LEVEL_CM,
     alertValidationLevels: [...new Set(parsed.ALERT_VALIDATION_LEVELS ?? [])],
-    trustProxy: parsed.TRUST_PROXY === "true",
+    trustProxy:
+      parsed.TRUST_PROXY === "true" ? true : parsed.TRUST_PROXY === "false" ? false : Number(parsed.TRUST_PROXY),
     rateLimitMax: parsed.RATE_LIMIT_MAX,
+    jwtSecret: parsed.JWT_SECRET ?? "hydroalert-dev-jwt-secret-change-in-production",
+    jwtExpiresIn: parsed.JWT_EXPIRES_IN,
   };
 }

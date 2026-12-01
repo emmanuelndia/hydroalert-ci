@@ -137,14 +137,16 @@ Tables supplementaires :
 users :
 - id : UUID, cle primaire.
 - full_name : texte, nom affiche, nullable si inscription simplifiee.
-- phone : texte, numero de telephone, unique si utilise pour l'inscription.
-- email : texte, nullable et unique si l'email est utilise.
-- password_hash : texte, nullable si authentification par code SMS uniquement.
+- username : texte, nullable si l'identifiant de connexion est un nom d'utilisateur distinct ; unique s'il est utilise.
+- phone : texte, numero de telephone, unique s'il est utilise pour la connexion.
+- email : texte, nullable et unique s'il est utilise pour la connexion.
+- password_hash : empreinte du mot de passe, obligatoire pour le parcours de connexion retenu.
 - role : enum ou texte controle, par exemple citizen, agent, supervisor, admin.
 - preferred_language : texte, par exemple fr.
 - is_active : booleen, compte actif ou desactive.
 - created_at : horodatage.
 - updated_at : horodatage.
+- L'inscription citoyen est libre ; les demandes d'inscription AGENT existent mais l'activation des droits correspondants requiert l'approbation d'un administrateur.
 
 zones :
 - id : UUID, cle primaire.
@@ -312,7 +314,9 @@ audit_logs :
 - Validation :
 	* Preciser quels niveaux sont publies automatiquement et lesquels necessitent la validation d'un superviseur (ou d'un agent explicitement autorise).
 - Authentification :
-	* Confirmer les roles definitifs et le parcours de connexion, notamment mot de passe ou code SMS.
+	* Parcours retenu : inscription citoyen, inscription d'agent avec role sensible soumis a validation administrateur ; connexion par mot de passe avec e-mail, identifiant ou telephone.
+	* Definir le format et l'unicite de l'identifiant, la verification du telephone/e-mail et la recuperation du compte.
+	* Finaliser la matrice des permissions par route : le role SUPERVISEUR (alertes, zones/capteurs, assignation/reassignation des signalements et SOS aux agents) et le mode d'assignation hybride sont definis ; reste a confirmer si l'AGENT peut valider certains niveaux d'alerte.
 - Capteurs :
 	* MQTT/Mosquitto est retenu comme transport de reference ; finaliser topics, format, unites, frequence et champs avec le responsable IoT.
 - Geographie :

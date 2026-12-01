@@ -133,6 +133,8 @@ test("loadConfig applies defaults when variables are absent or empty", () => {
     alertValidationLevels: [],
     trustProxy: false,
     rateLimitMax: 120,
+    jwtSecret: "hydroalert-dev-jwt-secret-change-in-production",
+    jwtExpiresIn: "24h",
   });
 });
 
@@ -140,12 +142,19 @@ test("loadConfig parses proxy trust and the rate limit", () => {
   const config = loadConfig({ TRUST_PROXY: "true", RATE_LIMIT_MAX: "0" });
   assert.equal(config.trustProxy, true);
   assert.equal(config.rateLimitMax, 0);
+  assert.equal(loadConfig({ TRUST_PROXY: "1" }).trustProxy, 1);
+  assert.equal(loadConfig({ TRUST_PROXY: "false" }).trustProxy, false);
   assert.throws(() => loadConfig({ TRUST_PROXY: "oui" }), ConfigError);
+  assert.throws(() => loadConfig({ TRUST_PROXY: "-1" }), ConfigError);
   assert.throws(() => loadConfig({ RATE_LIMIT_MAX: "-1" }), ConfigError);
 });
 
 test("loadConfig keeps the provisional risk rule off in production unless enabled", () => {
-  const production = { NODE_ENV: "production", CORS_ORIGINS: "https://web.example.org" };
+  const production = {
+    NODE_ENV: "production",
+    CORS_ORIGINS: "https://web.example.org",
+    JWT_SECRET: "a".repeat(32),
+  };
   assert.equal(loadConfig(production).riskEvaluator, "none");
   assert.equal(loadConfig({ ...production, RISK_EVALUATOR: "rule" }).riskEvaluator, "rule");
   assert.equal(loadConfig({ RISK_EVALUATOR: "none" }).riskEvaluator, "none");
@@ -188,10 +197,18 @@ test("loadConfig rejects invalid values without echoing them", () => {
   );
 });
 
-test("loadConfig requires CORS_ORIGINS in production", () => {
+test("loadConfig requires CORS_ORIGINS and JWT_SECRET in production", () => {
   assert.throws(() => loadConfig({ NODE_ENV: "production" }), /CORS_ORIGINS/);
+  assert.throws(
+    () => loadConfig({ NODE_ENV: "production", CORS_ORIGINS: "https://web.example.org" }),
+    /JWT_SECRET/,
+  );
   assert.deepEqual(
-    loadConfig({ NODE_ENV: "production", CORS_ORIGINS: "https://web.example.org" }).corsOrigins,
+    loadConfig({
+      NODE_ENV: "production",
+      CORS_ORIGINS: "https://web.example.org",
+      JWT_SECRET: "a".repeat(32),
+    }).corsOrigins,
     ["https://web.example.org"],
   );
 });

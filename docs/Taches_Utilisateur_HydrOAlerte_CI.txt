@@ -201,11 +201,21 @@ Compte rendu a envoyer apres l'action :
 - [ ] Polygone exact de Riviera 9 Kilos et systeme de coordonnees utilise.
 - [ ] Coordonnees des capteurs et association de chaque capteur a une zone.
 - [ ] Niveaux d'alerte qui necessitent une validation avant diffusion.
-- [ ] Roles backend et actions autorisees pour chaque role.
+- [ ] Matrice des routes et actions autorisees pour chaque role (responsabilites du SUPERVISEUR et regle d'assignation hybride validees le 28/11/2026 ; reste a trancher si l'AGENT peut valider VIGILANCE).
 - [ ] Fonctions obligatoires du prototype et fonctions simulees ou reportees.
 - [ ] Confirmation ou modification de la correspondance de presentation proposee : vert, orange, rouge, rouge.
 
-3.4 Avec les responsables web et mobile
+3.4 Decisions d'authentification confirmees par Levi
+
+- [x] Les citoyens peuvent creer un compte ; les fonctions personnalisees (zones suivies, appareil push, signalements et SOS) sont rattachees a un compte.
+- [x] Les agents peuvent s'inscrire ; l'attribution de leurs droits sensibles depend d'une validation administrateur.
+- [x] La connexion se fait avec un mot de passe et accepte e-mail, identifiant ou numero de telephone.
+- [ ] Definir si l'identifiant est un nom d'utilisateur distinct et les regles d'unicite/verification du telephone et de l'e-mail.
+- [ ] Definir la recuperation du mot de passe et le parcours de validation des demandes AGENT.
+- [ ] Valider la matrice exhaustive des permissions par endpoint. Les responsabilites du SUPERVISEUR (alertes, zones/capteurs, assignation SOS/signalements aux agents) et l'assignation hybride sont definies ; reste a confirmer si l'AGENT peut valider le niveau VIGILANCE.
+- [ ] Confirmer le ciblage et le consentement pour les SMS. Un SMS general peut etre diffuse sans compte mobile ; les notifications push et les preferences de zones necessitent un compte et un appareil associe.
+
+3.5 Avec les responsables web et mobile
 
 - [ ] Donnees et filtres requis pour les zones, capteurs, mesures et alertes.
 - [ ] Exemples de requetes et reponses attendus par les clients.
@@ -233,9 +243,11 @@ Compte rendu a envoyer apres l'action :
 Protection de l'API (lot 11, 26/11/2026) :
 - [x] Limite de 120 requetes par minute et par adresse IP (routes /health exclues), corps de requete limite a 100 Ko,
       delai maximal de 30 s, en-tetes de securite HTTP, secrets masques dans les journaux, arret propre au redeploiement.
-- [ ] Dans Render, onglet Environment, verifier que TRUST_PROXY=true et RATE_LIMIT_MAX=120 sont presents.
-	* Ils sont declares dans render.yaml, mais Render ne les ajoute pas toujours a un service deja cree.
-	* Sans TRUST_PROXY=true, tous les clients partagent l'adresse du proxy Render, donc une seule limite commune.
+- [ ] Dans Render, onglet Environment : TRUST_PROXY=1 (et non true) et RATE_LIMIT_MAX=120.
+	* Verifie le 26/11/2026 : avec TRUST_PROXY=true, une fausse adresse dans X-Forwarded-For contournait la limite,
+	  car le proxy de Render ajoute l'adresse reelle a la fin de l'en-tete sans supprimer celle ecrite par le client.
+	* Avec TRUST_PROXY=1, seule l'adresse ajoutee par le proxy de Render est retenue.
+	* Sans TRUST_PROXY, tous les clients partageraient l'adresse du proxy Render, donc une seule limite commune.
 - Documentation API v0.3.1 (ajout des erreurs 413 et 429).
 
 Cartographie (lot 6, 26/11/2026) :

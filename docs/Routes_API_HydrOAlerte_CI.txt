@@ -1,0 +1,340 @@
+Routes API - HydrO'Alerte CI
+
+Inventaire des routes HTTP du backend : routes presentes dans la version 0.3.1 et routes envisagees dans la specification globale.
+Mis a jour le 27/11/2026.
+
+
+1. URL de l'API
+
+URL de base de production :
+- https://hydroalert-api.onrender.com
+
+Documentation interactive :
+- https://hydroalert-api.onrender.com/docs
+
+Specification OpenAPI JSON :
+- https://hydroalert-api.onrender.com/docs/json
+
+Routes de documentation exposees :
+- EXISTANTE — GET /docs : interface interactive Swagger.
+- EXISTANTE — GET /docs/json : specification OpenAPI au format JSON.
+
+Exemple :
+- GET https://hydroalert-api.onrender.com/zones
+
+Etat observe :
+- L'API et PostgreSQL repondaient via GET /health.
+- Les principales listes et routes cartographiques etaient accessibles sur Render lors de la verification.
+- Render peut mettre le service en veille ; le premier appel peut prendre plus de temps.
+- Les donnees de production actuellement documentees sont des donnees de demonstration.
+- Les routes indiquees « existantes » sont celles de la documentation v0.3.1 et de l'OpenAPI exposee par le serveur.
+
+
+2. Conventions generales
+
+- Les routes existantes sont en lecture seule : methode GET.
+- Aucune authentification n'est actuellement requise pour les routes documentees.
+- Les reponses et requetes sont au format JSON ; les dates sont en ISO 8601 UTC.
+- Les coordonnees geographiques utilisent WGS 84 / SRID 4326 ; ordre GeoJSON : longitude, latitude.
+- Les routes de liste utilisent page et pageSize ; pageSize vaut 20 par defaut et ne peut pas depasser 100.
+- Les erreurs utilisent le format commun { "error": { "code": "...", "message": "...", "details": [...] } }.
+- Codes d'erreur communs documentes : 400 VALIDATION_ERROR, 404 NOT_FOUND, 413 corps trop grand, 429 RATE_LIMITED, 500 INTERNAL_ERROR.
+- La limite actuelle est de 120 requetes par minute et par adresse IP, hors routes de sante.
+
+Statuts de cet inventaire :
+- EXISTANTE : presente dans la version actuelle et exposee par l'API.
+- ENVISAGEE : mentionnee dans la specification, non implementee dans la version actuelle.
+- A DEFINIR : l'idee existe, mais le contrat exact ou le choix de l'equipe reste a confirmer.
+
+
+3. Routes existantes
+
+3.1 Sante
+
+- EXISTANTE — GET /health/live
+  Verifie que le processus API repond.
+  URL : https://hydroalert-api.onrender.com/health/live
+
+- EXISTANTE — GET /health
+  Verifie l'API et sa connexion a PostgreSQL. Renvoie HTTP 503 si la base est indisponible.
+  URL : https://hydroalert-api.onrender.com/health
+
+
+3.2 Zones
+
+- EXISTANTE — GET /zones
+  Liste les zones sans leur geometrie.
+  Filtres : page, pageSize, isActive.
+  URL : https://hydroalert-api.onrender.com/zones?pageSize=10
+
+- EXISTANTE — GET /zones/{id}
+  Renvoie le detail d'une zone, sa geometrie GeoJSON et le nombre de capteurs associes.
+  {id} est l'UUID de la zone.
+  URL type : https://hydroalert-api.onrender.com/zones/{id}
+
+
+3.3 Capteurs
+
+- EXISTANTE — GET /sensors
+  Liste les capteurs.
+  Filtres : page, pageSize, zoneId, status, type.
+  URL : https://hydroalert-api.onrender.com/sensors?pageSize=10
+
+- EXISTANTE — GET /sensors/{id}
+  Renvoie le detail d'un capteur, dont son code, son type, son statut et sa position.
+  {id} est l'UUID du capteur.
+  URL type : https://hydroalert-api.onrender.com/sensors/{id}
+
+
+3.4 Mesures
+
+- EXISTANTE — GET /sensors/{id}/measurements
+  Renvoie l'historique des mesures d'un capteur, des plus recentes aux plus anciennes.
+  Filtres : page, pageSize, from, to.
+  {id} est l'UUID du capteur.
+  URL type : https://hydroalert-api.onrender.com/sensors/{id}/measurements?pageSize=10
+
+
+3.5 Predictions de risque
+
+- EXISTANTE — GET /predictions
+  Renvoie l'historique des evaluations de risque.
+  Filtres : page, pageSize, zoneId, riskLevel.
+  Les niveaux sont NORMAL (0-39), VIGILANCE (40-64), DANGER (65-84) et EVACUATION (85-100).
+  URL : https://hydroalert-api.onrender.com/predictions?pageSize=10
+
+
+3.6 Alertes
+
+- EXISTANTE — GET /alerts
+  Liste les alertes, des plus recentes aux plus anciennes.
+  Filtres : page, pageSize, zoneId, status, level.
+  URL : https://hydroalert-api.onrender.com/alerts?pageSize=10
+
+- EXISTANTE — GET /alerts/{id}
+  Renvoie le detail d'une alerte.
+  {id} est l'UUID de l'alerte.
+  URL type : https://hydroalert-api.onrender.com/alerts/{id}
+
+
+3.7 Cartographie
+
+- EXISTANTE — GET /zones/geojson
+  Renvoie les zones actives au format GeoJSON, avec le niveau de risque et l'alerte active le cas echeant.
+  URL : https://hydroalert-api.onrender.com/zones/geojson
+
+- EXISTANTE — GET /zones/locate?latitude={latitude}&longitude={longitude}
+  Recherche les zones actives contenant le point WGS 84 indique.
+  URL type : https://hydroalert-api.onrender.com/zones/locate?latitude=5.36&longitude=-3.98
+
+- EXISTANTE — GET /sensors/geojson
+  Renvoie les capteurs non desactives en GeoJSON avec leur derniere mesure.
+  Filtre facultatif : zoneId.
+  URL : https://hydroalert-api.onrender.com/sensors/geojson
+
+- EXISTANTE — GET /sensors/nearby?latitude={latitude}&longitude={longitude}&radiusM={metres}
+  Recherche les capteurs proches, du plus proche au plus eloigne.
+  radiusM est facultatif, par defaut 500 metres, maximum 10 000 metres.
+  URL type : https://hydroalert-api.onrender.com/sensors/nearby?latitude=5.36&longitude=-3.98&radiusM=500
+
+
+4. Routes envisagees dans la specification
+
+Les routes ci-dessous sont des propositions de la specification globale backend. Elles ne sont pas disponibles dans la version 0.3.1 ; les exemples servent a presenter la cible et ne doivent pas etre utilises comme endpoints actifs.
+
+
+4.1 Comptes et authentification
+
+- ENVISAGEE — POST /auth/register
+  Creer un compte citoyen ou soumettre une demande d'inscription comme agent.
+  Les privileges AGENT ne sont accordes qu'apres validation par un administrateur.
+
+- ENVISAGEE — POST /auth/login
+  Ouvrir une session avec un mot de passe et un identifiant de connexion qui peut etre l'e-mail, l'identifiant utilisateur ou le telephone.
+  Le format de l'identifiant et sa verification restent a definir.
+
+- A DEFINIR — routes de consultation/modification du profil, verification du compte, recuperation du mot de passe et approbation des demandes AGENT.
+
+
+4.2 Administration des zones
+
+- ENVISAGEE — POST /zones
+  Creer une zone.
+
+- ENVISAGEE — PATCH /zones/{id}
+  Modifier une zone.
+
+- EXISTANTE — GET /zones
+- EXISTANTE — GET /zones/{id}
+- EXISTANTE — GET /zones/geojson
+
+Les routes POST et PATCH devront etre reservees aux roles autorises et valider les geometries PostGIS.
+
+
+4.3 Administration des capteurs
+
+- ENVISAGEE — POST /sensors
+  Enregistrer un capteur.
+
+- ENVISAGEE — PATCH /sensors/{id}
+  Modifier les informations ou le statut d'un capteur.
+
+- EXISTANTE — GET /sensors
+- EXISTANTE — GET /sensors/{id}
+- EXISTANTE — GET /sensors/geojson
+- EXISTANTE — GET /sensors/nearby
+
+L'authentification des capteurs et les droits d'administration restent a implementer.
+
+
+4.4 Reception des mesures
+
+- ENVISAGEE, seulement si un transport HTTP de repli est retenu — POST /measurements
+  Recevoir une mesure d'un capteur authentifie.
+
+- EXISTANTE — GET /sensors/{id}/measurements
+  Consulter l'historique des mesures.
+
+- ENVISAGEE — MQTT
+  Reception des mesures par le transport MQTT/Mosquitto retenu ; ce flux n'est pas une route HTTP REST.
+  Topics, payload, unites et authentification doivent etre finalises avec le responsable IoT.
+
+
+4.5 Predictions
+
+- ENVISAGEE — GET /zones/{id}/predictions
+  Consulter les predictions d'une zone.
+
+- ENVISAGEE — POST /zones/{id}/predictions/evaluate
+  Demander une evaluation du risque pour une zone.
+
+- EXISTANTE — GET /predictions?zoneId={id}
+  La version actuelle expose l'historique global avec filtre zoneId.
+
+La route cible par zone est a harmoniser avec le filtre zoneId deja disponible avant implementation, afin d'eviter deux interfaces redondantes.
+
+
+4.6 Gestion des alertes
+
+- ENVISAGEE — POST /alerts
+  Creer une alerte manuelle.
+
+- ENVISAGEE — POST /alerts/{id}/validate
+  Valider une alerte.
+
+- ENVISAGEE — PATCH /alerts/{id}
+  Modifier une alerte.
+
+- ENVISAGEE — POST /alerts/{id}/resolve
+  Resoudre une alerte.
+
+- ENVISAGEE — POST /alerts/{id}/cancel
+  Annuler une alerte.
+
+- EXISTANTE — GET /alerts
+- EXISTANTE — GET /alerts/{id}
+
+Les roles autorises, les validations necessaires et les transitions de statut doivent etre definis avant d'ouvrir ces actions.
+
+
+4.7 Signalements citoyens
+
+- ENVISAGEE — POST /reports
+  Creer un signalement.
+
+- ENVISAGEE — GET /reports
+  Lister les signalements.
+
+- ENVISAGEE — GET /reports/{id}
+  Consulter un signalement.
+
+- ENVISAGEE — PATCH /reports/{id}
+  Modifier son statut ou son assignation, selon les permissions.
+
+- ENVISAGEE — POST /reports/{id}/confirmations
+  Confirmer un signalement existant.
+
+
+4.8 Demandes SOS
+
+- ENVISAGEE — POST /sos
+  Creer une demande SOS.
+
+- ENVISAGEE — GET /sos
+  Lister ou consulter les demandes SOS pour les roles autorises.
+
+- ENVISAGEE — PATCH /sos/{id}
+  Mettre a jour le traitement ou le statut d'une demande.
+
+Les positions SOS sont des donnees sensibles ; l'acces doit etre protege par role.
+
+
+4.9 Refuges
+
+- ENVISAGEE — GET /shelters
+  Lister les refuges.
+
+- ENVISAGEE — POST /shelters
+  Creer un refuge.
+
+- ENVISAGEE — PATCH /shelters/{id}
+  Modifier les informations ou le statut d'un refuge.
+
+La gestion des refuges depend de leur inclusion dans le perimetre du prototype.
+
+
+5. Routes ou contrats non encore definis
+
+- Notifications : aucun endpoint HTTP de gestion des appareils, jetons ou envois n'est specifie dans la proposition actuelle. Le backend peut integrer un fournisseur cote serveur ; les routes clientes restent a concevoir si elles sont necessaires.
+- Historique d'audit : la table d'audit est proposee, mais aucun endpoint de consultation ou d'administration n'est specifie.
+- Zones suivies par utilisateur : la fonctionnalite existe dans le modele de donnees, mais les routes correspondantes ne sont pas definies.
+- Temps reel : WebSocket ou SSE est evoque comme integration possible ; aucun endpoint de flux n'est specifie et le choix reste a confirmer avec les applications clientes.
+- Import/export de geometries : un outil backend d'import est mentionne dans la roadmap ; ce n'est pas une route HTTP publique.
+
+
+6. Resume rapide
+
+Routes disponibles dans la version actuelle :
+- GET /health/live
+- GET /health
+- GET /docs
+- GET /docs/json
+- GET /zones
+- GET /zones/{id}
+- GET /sensors
+- GET /sensors/{id}
+- GET /sensors/{id}/measurements
+- GET /predictions
+- GET /alerts
+- GET /alerts/{id}
+- GET /zones/geojson
+- GET /zones/locate
+- GET /sensors/geojson
+- GET /sensors/nearby
+
+Routes futures principalement proposees :
+- POST /auth/register
+- POST /auth/login
+- POST /zones
+- PATCH /zones/{id}
+- POST /sensors
+- PATCH /sensors/{id}
+- POST /measurements (repli HTTP optionnel ; MQTT reste le transport de reference)
+- GET /zones/{id}/predictions
+- POST /zones/{id}/predictions/evaluate
+- POST /alerts
+- POST /alerts/{id}/validate
+- PATCH /alerts/{id}
+- POST /alerts/{id}/resolve
+- POST /alerts/{id}/cancel
+- POST /reports
+- GET /reports
+- GET /reports/{id}
+- PATCH /reports/{id}
+- POST /reports/{id}/confirmations
+- POST /sos
+- GET /sos
+- PATCH /sos/{id}
+- GET /shelters
+- POST /shelters
+- PATCH /shelters/{id}

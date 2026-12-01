@@ -40,15 +40,35 @@ test("health routes are never rate limited (Render health checks)", async (t) =>
   }
 });
 
-test("behind a trusted proxy, each client IP has its own limit", async (t) => {
-  const app = build(t, { rateLimitMax: 2, trustProxy: true });
-  const from = (ip: string) =>
-    app.inject({ method: "GET", url: "/zones/x", headers: { "x-forwarded-for": ip } });
+// Le proxy de Render ajoute l'adresse reelle du client a la fin de X-Forwarded-For,
+// sans supprimer ce que le client a pu ecrire au debut.
+function viaProxy(app: ReturnType<typeof build>, xForwardedFor: string) {
+  return app.inject({ method: "GET", url: "/zones/x", headers: { "x-forwarded-for": xForwardedFor } });
+}
 
-  assert.equal((await from("203.0.113.1")).statusCode, 400);
-  assert.equal((await from("203.0.113.1")).statusCode, 400);
-  assert.equal((await from("203.0.113.1")).statusCode, 429);
-  assert.equal((await from("198.51.100.7")).statusCode, 400);
+test("with a hop count, each real client IP has its own limit", async (t) => {
+  const app = build(t, { rateLimitMax: 2, trustProxy: 1 });
+  assert.equal((await viaProxy(app, "203.0.113.1")).statusCode, 400);
+  assert.equal((await viaProxy(app, "203.0.113.1")).statusCode, 400);
+  assert.equal((await viaProxy(app, "203.0.113.1")).statusCode, 429);
+  assert.equal((await viaProxy(app, "198.51.100.7")).statusCode, 400);
+});
+
+test("with a hop count, a forged X-Forwarded-For cannot bypass the limit", async (t) => {
+  const app = build(t, { rateLimitMax: 2, trustProxy: 1 });
+  // Meme client reel (203.0.113.1), adresse inventee differente a chaque requete.
+  assert.equal((await viaProxy(app, "10.0.0.1, 203.0.113.1")).statusCode, 400);
+  assert.equal((await viaProxy(app, "10.0.0.2, 203.0.113.1")).statusCode, 400);
+  assert.equal((await viaProxy(app, "10.0.0.3, 203.0.113.1")).statusCode, 429);
+});
+
+test("TRUST_PROXY=true is spoofable: this is why a hop count is used in production", async (t) => {
+  const app = build(t, { rateLimitMax: 2, trustProxy: true });
+  const statuses = [];
+  for (const forged of ["10.0.0.1", "10.0.0.2", "10.0.0.3"]) {
+    statuses.push((await viaProxy(app, `${forged}, 203.0.113.1`)).statusCode);
+  }
+  assert.deepEqual(statuses, [400, 400, 400]);
 });
 
 test("a rate limit of 0 disables the limit", async (t) => {
