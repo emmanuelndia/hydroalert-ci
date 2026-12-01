@@ -85,6 +85,34 @@ enum DevicePlatform {
   @@map("device_platform")
 }
 
+enum ReportType {
+  ROUTE_INONDEE
+  CANIVEAU_BOUCHE
+  EBOULEMENT
+  MAISON_MENACEE
+  AUTRE
+
+  @@map("report_type")
+}
+
+enum ReportStatus {
+  RECU
+  EN_COURS
+  RESOLU
+  REJETE
+
+  @@map("report_status")
+}
+
+enum SosStatus {
+  RECUE
+  EN_COURS
+  RESOLUE
+  ANNULEE
+
+  @@map("sos_status")
+}
+
 model User {
   id                 String             @id @default(uuid()) @db.Uuid
   fullName           String?            @map("full_name") @db.VarChar(150)
@@ -99,9 +127,14 @@ model User {
   createdAt          DateTime           @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt          DateTime           @updatedAt @map("updated_at") @db.Timestamptz(3)
 
-  deviceTokens    DeviceToken[]
-  createdAlerts   Alert[]       @relation("AlertCreatedBy")
-  validatedAlerts Alert[]       @relation("AlertValidatedBy")
+  deviceTokens        DeviceToken[]
+  createdAlerts       Alert[]              @relation("AlertCreatedBy")
+  validatedAlerts     Alert[]              @relation("AlertValidatedBy")
+  reports             Report[]             @relation("ReportAuthor")
+  assignedReports     Report[]             @relation("ReportAssignee")
+  reportConfirmations ReportConfirmation[]
+  sosRequests         SosRequest[]         @relation("SosAuthor")
+  assignedSosRequests SosRequest[]         @relation("SosAssignee")
 
   @@index([role, isActive])
   @@index([agentRequestStatus])
@@ -135,6 +168,8 @@ model Zone {
   sensors     Sensor[]
   predictions Prediction[]
   alerts      Alert[]
+  reports     Report[]
+  sosRequests SosRequest[]
 
   @@index([geometry], type: Gist, map: "zones_geometry_gist_idx")
   @@map("zones")
@@ -229,4 +264,63 @@ model Alert {
   @@index([zoneId, status, startsAt])
   @@index([level, status])
   @@map("alerts")
+}
+
+model Report {
+  id               String                              @id @default(uuid()) @db.Uuid
+  userId           String                              @map("user_id") @db.Uuid
+  zoneId           String?                             @map("zone_id") @db.Uuid
+  type             ReportType
+  description      String?                             @db.Text
+  position         Unsupported("geometry(Point,4326)")
+  photoUrl         String?                             @map("photo_url") @db.VarChar(512)
+  status           ReportStatus                        @default(RECU)
+  assignedToUserId String?                             @map("assigned_to_user_id") @db.Uuid
+  createdAt        DateTime                            @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt        DateTime                            @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  user          User                 @relation("ReportAuthor", fields: [userId], references: [id], onDelete: Restrict)
+  zone          Zone?                @relation(fields: [zoneId], references: [id], onDelete: Restrict)
+  assignedTo    User?                @relation("ReportAssignee", fields: [assignedToUserId], references: [id], onDelete: Restrict)
+  confirmations ReportConfirmation[]
+
+  @@index([status, createdAt])
+  @@index([zoneId, status])
+  @@index([userId, createdAt])
+  @@index([position], type: Gist, map: "reports_position_gist_idx")
+  @@map("reports")
+}
+
+model ReportConfirmation {
+  id        String   @id @default(uuid()) @db.Uuid
+  reportId  String   @map("report_id") @db.Uuid
+  userId    String   @map("user_id") @db.Uuid
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  report Report @relation(fields: [reportId], references: [id], onDelete: Cascade)
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([reportId, userId])
+  @@map("report_confirmations")
+}
+
+model SosRequest {
+  id               String                              @id @default(uuid()) @db.Uuid
+  userId           String                              @map("user_id") @db.Uuid
+  zoneId           String?                             @map("zone_id") @db.Uuid
+  position         Unsupported("geometry(Point,4326)")
+  description      String?                             @db.Text
+  status           SosStatus                           @default(RECUE)
+  assignedToUserId String?                             @map("assigned_to_user_id") @db.Uuid
+  createdAt        DateTime                            @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt        DateTime                            @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  user       User  @relation("SosAuthor", fields: [userId], references: [id], onDelete: Restrict)
+  zone       Zone? @relation(fields: [zoneId], references: [id], onDelete: Restrict)
+  assignedTo User? @relation("SosAssignee", fields: [assignedToUserId], references: [id], onDelete: Restrict)
+
+  @@index([status, createdAt])
+  @@index([userId, createdAt])
+  @@index([position], type: Gist, map: "sos_requests_position_gist_idx")
+  @@map("sos_requests")
 }

@@ -118,14 +118,14 @@ Lot 8 - Notifications et diffusion cote serveur
 
 
 Lot 9 - Signalements, demandes SOS et refuges
-- [ ] Implementer les endpoints de creation et consultation des signalements si retenus dans le MVP.
-- [ ] Valider le type, la description et la position du signalement.
-- [ ] Permettre aux roles autorises de traiter, assigner, resoudre ou rejeter un signalement.
-- [ ] Ajouter les confirmations citoyennes si cette fonction est retenue.
-- [ ] Implementer la reception et la consultation protegee des demandes SOS si retenues.
+- [x] Implementer les endpoints de creation et consultation des signalements si retenus dans le MVP. (POST /reports, GET /reports, GET /reports/:id)
+- [x] Valider le type, la description et la position du signalement. (rattachement automatique PostGIS)
+- [x] Permettre aux roles autorises de traiter, assigner, resoudre ou rejeter un signalement. (PATCH /reports/:id, assignation hybride AGENT / SUPERVISEUR)
+- [x] Ajouter les confirmations citoyennes si cette fonction est retenue. (POST /reports/:id/confirmations)
+- [x] Implementer la reception et la consultation protegee des demandes SOS si retenues. (POST /sos, GET /sos/me, GET /sos, GET /sos/:id, PATCH /sos/:id)
 - [ ] Ajouter la gestion backend des refuges si elle est incluse dans le prototype.
-- [ ] Proteger les positions et informations sensibles par des controles d'acces.
-- [ ] Tester les transitions de statut et les droits des utilisateurs.
+- [x] Proteger les positions et informations sensibles par des controles d'acces. (GET /sos* reserve a AGENT, SUPERVISEUR, ADMINISTRATEUR)
+- [x] Tester les transitions de statut et les droits des utilisateurs. (tests/integration/reports-sos.test.ts)
 
 
 Lot 10 - API de consultation, tableau de bord et temps reel

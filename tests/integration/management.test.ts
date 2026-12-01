@@ -35,6 +35,10 @@ after(async () => {
   if (createdZoneId) {
     await app.prisma.zone.deleteMany({ where: { id: createdZoneId } });
   }
+  await app.prisma.sensor.updateMany({
+    where: { code: { startsWith: "CAP-COC-" } },
+    data: { status: "ACTIF" },
+  });
   await app.close();
 });
 

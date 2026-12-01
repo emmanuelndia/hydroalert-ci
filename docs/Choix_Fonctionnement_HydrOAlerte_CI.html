@@ -1,0 +1,387 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Choix de fonctionnement du backend — HydrO'Alerte CI</title>
+  <style>
+    :root {
+      --bg: #ffffff;
+      --surface: #f8fafc;
+      --text: #1e293b;
+      --muted: #64748b;
+      --border: #cbd5e1;
+      --border-light: #e2e8f0;
+      --heading: #0f172a;
+      --code-bg: #f1f5f9;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      padding: 2rem 1.25rem 4rem;
+      background: var(--bg);
+      color: var(--text);
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+      font-size: 15px;
+      line-height: 1.65;
+    }
+
+    main {
+      max-width: 900px;
+      margin: 0 auto;
+    }
+
+    header {
+      border-bottom: 2px solid var(--heading);
+      padding-bottom: 1rem;
+      margin-bottom: 2rem;
+    }
+
+    h1 {
+      margin: 0 0 0.4rem;
+      font-size: 1.75rem;
+      color: var(--heading);
+      font-weight: 700;
+    }
+
+    .meta {
+      margin: 0;
+      color: var(--muted);
+      font-size: 0.92rem;
+    }
+
+    nav.toc {
+      background: var(--surface);
+      border: 1px solid var(--border-light);
+      padding: 1rem 1.25rem;
+      margin-bottom: 2.25rem;
+    }
+
+    nav.toc strong {
+      display: block;
+      margin-bottom: 0.4rem;
+      color: var(--heading);
+    }
+
+    nav.toc ol {
+      margin: 0;
+      padding-left: 1.25rem;
+    }
+
+    nav.toc li {
+      margin: 0.2rem 0;
+    }
+
+    nav.toc a {
+      color: var(--heading);
+      text-decoration: none;
+    }
+
+    nav.toc a:hover {
+      text-decoration: underline;
+    }
+
+    section {
+      margin-bottom: 2.5rem;
+    }
+
+    h2 {
+      font-size: 1.28rem;
+      color: var(--heading);
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 0.35rem;
+      margin: 0 0 1rem;
+    }
+
+    h3 {
+      font-size: 1.05rem;
+      color: var(--heading);
+      margin: 1.4rem 0 0.5rem;
+    }
+
+    ul {
+      margin: 0.4rem 0 1rem;
+      padding-left: 1.35rem;
+    }
+
+    li {
+      margin: 0.3rem 0;
+    }
+
+    code {
+      font-family: ui-monospace, SFMono-Regular, Consolas, "Liberation Mono", Menlo, monospace;
+      font-size: 0.88em;
+      background: var(--code-bg);
+      padding: 0.12rem 0.35rem;
+      border-radius: 3px;
+      color: var(--heading);
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 0.75rem 0 1.25rem;
+      font-size: 0.93rem;
+    }
+
+    th,
+    td {
+      border: 1px solid var(--border-light);
+      padding: 0.55rem 0.75rem;
+      text-align: left;
+      vertical-align: top;
+    }
+
+    th {
+      background: var(--surface);
+      color: var(--heading);
+      font-weight: 600;
+    }
+
+    .tag {
+      display: inline-block;
+      font-size: 0.78rem;
+      font-weight: 600;
+      padding: 0.1rem 0.45rem;
+      border: 1px solid var(--border);
+      border-radius: 3px;
+      background: var(--surface);
+      color: var(--heading);
+      margin-right: 0.35rem;
+    }
+
+    .note {
+      background: var(--surface);
+      border-left: 3px solid var(--heading);
+      padding: 0.75rem 1rem;
+      margin: 1rem 0;
+      font-size: 0.94rem;
+    }
+
+    @media print {
+      body {
+        padding: 0;
+        font-size: 12px;
+      }
+      nav.toc {
+        break-after: avoid;
+      }
+      section {
+        break-inside: avoid;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <h1>Choix de fonctionnement du backend — HydrO'Alerte CI</h1>
+      <p class="meta">
+        Document de référence des règles opérationnelles retenues et des décisions à trancher avant les prochains lots.<br />
+        Dernière mise à jour : 01/12/2026 (API v0.5.0 — Lot 4 et Option A).
+      </p>
+    </header>
+
+    <nav class="toc">
+      <strong>Sommaire</strong>
+      <ol>
+        <li><a href="#comptes">Comptes, inscription et connexion (Lot 4)</a></li>
+        <li><a href="#roles">Rôles et droits d'accès (Matrice en vigueur)</a></li>
+        <li><a href="#zones-capteurs">Zones et capteurs (Lots 5 et 6)</a></li>
+        <li><a href="#alertes">Prédictions et cycle de vie des alertes (Lot 7)</a></li>
+        <li><a href="#prochains-lots">Choix à trancher pour les prochains lots (Lots 8, 9 et 10)</a></li>
+      </ol>
+    </nav>
+
+    <section id="comptes">
+      <h2>1. Comptes, inscription et connexion (Lot 4)</h2>
+
+      <h3>Inscription (<code>POST /auth/register</code>)</h3>
+      <ul>
+        <li>
+          <strong>Citoyen (<code>accountType = CITOYEN</code>)</strong> : inscription libre, compte actif immédiatement
+          (<code>role = CITOYEN</code>, <code>isActive = true</code>, <code>agentRequestStatus = NONE</code>).
+        </li>
+        <li>
+          <strong>Agent (<code>accountType = AGENT</code>)</strong> : le compte est créé avec
+          <code>role = AGENT</code>, <code>isActive = false</code> et <code>agentRequestStatus = PENDING</code>.
+          L'utilisateur ne peut pas se connecter (<code>403 ACCOUNT_PENDING</code>) tant qu'un administrateur n'a pas validé sa demande.
+        </li>
+        <li>
+          <strong>Validation administrateur</strong> :
+          <code>POST /users/:id/approve-agent</code> passe <code>isActive = true</code> et <code>agentRequestStatus = APPROVED</code> ;
+          <code>POST /users/:id/reject-agent</code> passe <code>isActive = false</code> et <code>agentRequestStatus = REJECTED</code>.
+        </li>
+        <li>
+          <strong>Superviseur et Administrateur</strong> : aucune inscription libre possible. Ces rôles sont attribués uniquement par un administrateur existant via <code>PATCH /users/:id</code> (ou par le seed local).
+        </li>
+      </ul>
+
+      <h3>Coordonnées, connexion et sécurité</h3>
+      <ul>
+        <li><strong>Coordonnées obligatoires</strong> : au moins un <code>email</code> ou un <code>phone</code> est requis à l'inscription ; <code>username</code> est optionnel. Chaque champ renseigné est strictement unique (<code>409 CONFLICT</code> en cas de doublon).</li>
+        <li><strong>Connexion (<code>POST /auth/login</code>)</strong> : mot de passe haché avec <code>scrypt</code> + sel aléatoire, et identifiant au choix (<code>email</code>, <code>phone</code> ou <code>username</code>). Retourne un jeton JWT Bearer valable <code>24h</code> par défaut (<code>JWT_EXPIRES_IN</code>).</li>
+        <li><strong>Garde-fou administrateur</strong> : un administrateur ne peut ni se désactiver ni se retirer son propre rôle.</li>
+        <li><strong>Mot de passe oublié</strong> : pour le prototype, la réinitialisation passe par l'administrateur (<code>POST /users/:id/reset-password</code>) ; la vérification par SMS/e-mail (OTP) est reportée.</li>
+        <li><strong>Appareils push</strong> : un utilisateur connecté peut enregistrer ou supprimer ses jetons FCM (<code>POST /me/devices</code>, <code>DELETE /me/devices/:token</code>).</li>
+      </ul>
+    </section>
+
+    <section id="roles">
+      <h2>2. Rôles et droits d'accès (Matrice en vigueur)</h2>
+
+      <table>
+        <thead>
+          <tr>
+            <th>Rôle</th>
+            <th>Périmètre autorisé</th>
+            <th>Routes associées</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>Public (sans compte)</strong></td>
+            <td>Consultation de la carte, des zones, des capteurs, des mesures, des prédictions et des alertes.</td>
+            <td>
+              <code>GET /health*</code>, <code>GET /docs*</code>,
+              <code>GET /zones*</code>, <code>GET /sensors*</code>,
+              <code>GET /predictions</code>, <code>GET /alerts*</code>
+            </td>
+          </tr>
+          <tr>
+            <td><strong>Tout utilisateur connecté</strong></td>
+            <td>Consultation et modification de son propre profil, changement de mot de passe, gestion de ses appareils push.</td>
+            <td>
+              <code>GET /me</code>, <code>PATCH /me</code>,
+              <code>POST /me/password</code>, <code>POST/DELETE /me/devices*</code>
+            </td>
+          </tr>
+          <tr>
+            <td><strong>CITOYEN</strong></td>
+            <td>Droits utilisateur connecté + (Lot 9) signalements, confirmations et demandes SOS.</td>
+            <td><em>À ouvrir au Lot 9</em></td>
+          </tr>
+          <tr>
+            <td><strong>AGENT</strong></td>
+            <td>Intervenant terrain / secours : (Lot 9) auto-assignation d'un signalement ou SOS libre, traitement de son statut, gestion des refuges.</td>
+            <td><em>À ouvrir au Lot 9</em></td>
+          </tr>
+          <tr>
+            <td><strong>SUPERVISEUR</strong></td>
+            <td>Responsable de veille / chef de crise : cycle de vie des alertes, administration des zones et des capteurs, et (Lot 9) assignation/réassignation des signalements et SOS aux agents. N'accède pas à <code>/users</code>.</td>
+            <td>
+              <code>POST /alerts</code>, <code>validate</code>, <code>PATCH</code>, <code>resolve</code>, <code>cancel</code> ;
+              <code>POST/PATCH /zones</code> ;
+              <code>POST/PATCH /sensors</code>, <code>rotate-key</code>, <code>check-offline</code>
+            </td>
+          </tr>
+          <tr>
+            <td><strong>ADMINISTRATEUR</strong></td>
+            <td>Gouvernance et comptes : liste des utilisateurs, approbation/refus des agents, attribution des rôles, réinitialisation des mots de passe, plus droits opérationnels.</td>
+            <td>
+              <code>GET /users*</code>, <code>POST /users/:id/approve-agent</code>,
+              <code>reject-agent</code>, <code>PATCH /users/:id</code>, <code>reset-password</code>
+              + routes <code>SUPERVISEUR</code>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+
+      <div class="note">
+        <span class="tag">À confirmer</span>
+        Préciser si l'<code>AGENT</code> reste uniquement sur Signalements / SOS / Refuges, ou s'il doit pouvoir aussi valider les alertes de niveau <code>VIGILANCE</code>.
+      </div>
+    </section>
+
+    <section id="zones-capteurs">
+      <h2>3. Zones et capteurs (Lots 5 et 6)</h2>
+      <ul>
+        <li><strong>Zones</strong> : géométrie PostGIS <code>MultiPolygon</code> en WGS 84 (SRID 4326), contrôlée dans l'emprise de la Côte d'Ivoire. Toute création ou modification de géométrie/statut actif réaffecte automatiquement les capteurs à la plus petite zone active qui les couvre.</li>
+        <li><strong>Capteurs — rattachement</strong> : si <code>zoneId</code> n'est pas fourni lors de <code>POST /sensors</code>, le capteur est rattaché automatiquement à la plus petite zone active contenant sa position (<code>ST_Covers</code>).</li>
+        <li><strong>Capteurs — clé d'accès</strong> : générée (<code>ha_sensor_...</code>), stockée uniquement sous forme d'empreinte <strong>SHA-256</strong> (<code>access_key_hash</code>), et affichée une seule fois à la création ou lors d'une rotation (<code>POST /sensors/:id/rotate-key</code>).</li>
+        <li><strong>États des capteurs</strong> : un capteur <code>EN_MAINTENANCE</code> ou <code>DESACTIVE</code> refuse les mesures. Un capteur <code>HORS_LIGNE</code> redevient <code>ACTIF</code> à la réception d'une mesure valide.</li>
+        <li><strong>Détection hors ligne</strong> : tout capteur <code>ACTIF</code> sans communication depuis <code>SENSOR_OFFLINE_MINUTES</code> (30 minutes par défaut) passe <code>HORS_LIGNE</code> lors de l'appel à <code>POST /sensors/check-offline</code>.</li>
+      </ul>
+    </section>
+
+    <section id="alertes">
+      <h2>4. Prédictions et cycle de vie des alertes (Lot 7)</h2>
+      <table>
+        <thead>
+          <tr>
+            <th>Niveau</th>
+            <th>Score de risque</th>
+            <th>Couleur d'affichage</th>
+            <th>Alerte générée</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><code>NORMAL</code></td>
+            <td>0 – 39</td>
+            <td>Vert</td>
+            <td>Non</td>
+          </tr>
+          <tr>
+            <td><code>VIGILANCE</code></td>
+            <td>40 – 64</td>
+            <td>Orange</td>
+            <td>Oui</td>
+          </tr>
+          <tr>
+            <td><code>DANGER</code></td>
+            <td>65 – 84</td>
+            <td>Rouge</td>
+            <td>Oui</td>
+          </tr>
+          <tr>
+            <td><code>EVACUATION</code></td>
+            <td>85 – 100</td>
+            <td>Rouge</td>
+            <td>Oui</td>
+          </tr>
+        </tbody>
+      </table>
+
+      <ul>
+        <li><strong>Anti-doublon</strong> : une seule alerte ouverte (<code>EN_ATTENTE_VALIDATION</code> ou <code>ACTIVE</code>) par zone à un instant donné. Même niveau : aucune création. Niveau supérieur : escalade de l'alerte ouverte.</li>
+        <li><strong>Désescalade et clôture</strong> : une baisse du score ne ferme pas automatiquement l'alerte ; la modification, la résolution (<code>RESOLUE</code>) ou l'annulation (<code>ANNULEE</code>) restent des actions humaines (<code>SUPERVISEUR</code> / <code>ADMINISTRATEUR</code>).</li>
+        <li><strong>Validation humaine</strong> : les niveaux configurés dans <code>ALERT_VALIDATION_LEVELS</code> sont créés en <code>EN_ATTENTE_VALIDATION</code> (non exposés comme alertes actives sur la carte) jusqu'à validation.</li>
+        <li><strong>Historique</strong> : aucune suppression physique des mesures, prédictions ou alertes.</li>
+      </ul>
+    </section>
+
+    <section id="prochains-lots">
+      <h2>5. Choix à trancher pour les prochains lots</h2>
+
+      <h3>5.1 Lot 9 — Signalements citoyens et Demandes SOS (implémentés en v0.6.0)</h3>
+      <ul>
+        <li><span class="tag">Validé</span> <strong>Compte requis &amp; géolocalisation</strong> : compte connecté requis pour <code>POST /reports</code> et <code>POST /sos</code> ; rattachement automatique à la plus petite zone active PostGIS (ou <code>null</code> hors zone).</li>
+        <li><span class="tag">Validé</span> <strong>Photos</strong> : champ optionnel <code>photoUrl</code> (URL <code>http(s)</code> ou chemin relatif <code>/...</code>) pour le prototype.</li>
+        <li><span class="tag">Validé</span> <strong>Confirmations citoyennes</strong> : <code>POST /reports/:id/confirmations</code> (une seule confirmation par utilisateur, <code>409</code> en cas de doublon).</li>
+        <li><span class="tag">Validé</span> <strong>Confidentialité SOS</strong> : <code>GET /sos/me</code> permet au citoyen de voir ses propres demandes ; <code>GET /sos</code> et <code>GET /sos/:id</code> sont réservés à <code>AGENT</code>, <code>SUPERVISEUR</code> et <code>ADMINISTRATEUR</code>.</li>
+        <li><span class="tag">Validé</span> <strong>Assignation hybride</strong> (<code>PATCH /reports/:id</code>, <code>PATCH /sos/:id</code>) : un <code>AGENT</code> peut s'auto-assigner un élément libre et traiter ceux qui lui sont assignés ; un <code>SUPERVISEUR</code> ou <code>ADMINISTRATEUR</code> peut assigner ou réassigner à tout <code>AGENT</code> actif.</li>
+        <li><span class="tag">Validé</span> Un signalement ou un SOS ne déclenche jamais automatiquement une prédiction ou une alerte officielle.</li>
+        <li><span class="tag">À trancher</span> <strong>Refuges et zones suivies</strong> : à ajouter si retenus dans le périmètre final du prototype.</li>
+      </ul>
+
+      <h3>5.2 Lot 8 — Notifications</h3>
+      <ul>
+        <li><span class="tag">Validé</span> Mode <code>SIMULATION</code> par défaut tant que Firebase Admin / FCM n'est pas configuré ; aucune notification en échec n'est marquée <code>ENVOYEE</code>.</li>
+        <li><span class="tag">À trancher</span> <strong>SMS</strong> : mode simulé pour la soutenance, ou intégration d'un fournisseur réel (ex. Orange CI) ?</li>
+        <li><span class="tag">À trancher</span> <strong>Anti-doublon</strong> : délai minimum entre deux notifications pour une même alerte/zone.</li>
+      </ul>
+
+      <h3>5.3 Lot 10 — Tableau de bord et temps réel</h3>
+      <ul>
+        <li><span class="tag">À trancher</span> Indicateurs exacts attendus sur <code>GET /dashboard/summary</code> (avec Arielle).</li>
+        <li><span class="tag">À trancher</span> Choix entre WebSocket / SSE ou rafraîchissement périodique côté client (avec Arielle et Soro).</li>
+      </ul>
+    </section>
+  </main>
+</body>
+</html>

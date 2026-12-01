@@ -28,6 +28,9 @@ const TABLE_DESCRIPTIONS: Record<string, string> = {
   alerts: "Alertes d'inondation par zone, publiees ou en attente de validation. Historique conserve.",
   users: "Comptes utilisateurs, roles et demandes d'inscription agent.",
   device_tokens: "Jetons Firebase des appareils associes aux utilisateurs pour les notifications push.",
+  reports: "Signalements citoyens geolocalises (route inondee, caniveau bouche, etc.).",
+  report_confirmations: "Confirmations citoyennes d'un signalement (une par utilisateur).",
+  sos_requests: "Demandes d'urgence SOS geolocalisees envoyees par les citoyens.",
 };
 
 /** Cle "table.colonne", ou "*.colonne" pour une description commune a toutes les tables. */
@@ -99,6 +102,25 @@ const COLUMN_DESCRIPTIONS: Record<string, string> = {
   "device_tokens.platform": "Plateforme de l'appareil (ANDROID, IOS, AUTRE)",
   "device_tokens.is_active": "Jeton actif pour l'envoi de notifications push",
   "device_tokens.last_seen_at": "Date de la derniere confirmation du jeton",
+
+  "reports.user_id": "Citoyen ayant cree le signalement",
+  "reports.zone_id": "Zone associee automatiquement par PostGIS (nullable si hors zone active)",
+  "reports.type": "Nature du probleme signale",
+  "reports.description": "Description complementaire fournie par le citoyen",
+  "reports.position": "Emplacement du signalement (point, WGS 84)",
+  "reports.photo_url": "Lien vers la photo associee (facultatif)",
+  "reports.status": "Statut de traitement (RECU, EN_COURS, RESOLU, REJETE)",
+  "reports.assigned_to_user_id": "Agent charge du traitement (nullable)",
+
+  "report_confirmations.report_id": "Signalement confirme",
+  "report_confirmations.user_id": "Utilisateur ayant confirme le signalement",
+
+  "sos_requests.user_id": "Citoyen ayant envoye la demande SOS",
+  "sos_requests.zone_id": "Zone associee automatiquement par PostGIS (nullable si hors zone active)",
+  "sos_requests.position": "Position de la personne en danger (point, WGS 84)",
+  "sos_requests.description": "Precision facultative sur la situation d'urgence",
+  "sos_requests.status": "Statut de traitement (RECUE, EN_COURS, RESOLUE, ANNULEE)",
+  "sos_requests.assigned_to_user_id": "Agent charge de l'intervention (nullable)",
 };
 
 /** Explication en francais des contraintes CHECK, par nom de contrainte. */
@@ -119,15 +141,14 @@ const API_OVERRIDES: Record<string, string> = {
   "sensors.position": "latitude, longitude",
   "sensors.access_key_hash": "jamais expose (secret)",
   "users.password_hash": "jamais expose (secret)",
+  "reports.position": "latitude, longitude",
+  "sos_requests.position": "latitude, longitude",
 };
 
 /** Entites du modele cible pas encore creees en base (voir Modele_Donnees_HydrOAlerte_CI.txt). */
 const PLANNED_ENTITIES: [string, string][] = [
   ["Notification", "Historique des envois push, SMS ou simules (lot 8)"],
   ["ZoneSuivie", "Zones suivies par un utilisateur, si retenu dans le MVP"],
-  ["Signalement", "Signalements citoyens geolocalises (lot 9)"],
-  ["ConfirmationSignalement", "Confirmations d'un signalement par d'autres citoyens, si retenu"],
-  ["DemandeSOS", "Demandes d'urgence geolocalisees (lot 9)"],
   ["Refuge", "Refuges et capacites, si retenu"],
   ["AuditLog", "Journal des actions sensibles (lot 11)"],
   ["ParametreAlerte", "Parametres d'alerte modifiables, facultatif"],
@@ -183,7 +204,7 @@ async function readDatabase(prisma: PrismaClient) {
 
 /** Champs exposes dans les reponses de l'API (noms de proprietes, toutes routes confondues). */
 async function readApiFieldNames() {
-  const app = buildApp({ logger: false, databaseCheck: async () => {} });
+  const app = buildApp({ logger: false, databaseCheck: async () => { } });
   await app.ready();
   const spec = app.swagger() as unknown as {
     info: { version: string };
@@ -335,13 +356,13 @@ async function main() {
     heading("1. Generalites", HeadingLevel.HEADING_1),
     para(
       "Ce document decrit les tables reellement presentes dans la base PostgreSQL/PostGIS du backend. " +
-        "Il est genere a partir de la base elle-meme et ne peut donc pas diverger du schema en place.",
+      "Il est genere a partir de la base elle-meme et ne peut donc pas diverger du schema en place.",
     ),
     label("Ce document n'est pas le contrat d'interface"),
     para(
       "Les applications web et mobile, le service IA et les capteurs n'accedent jamais directement a la base. " +
-        "Ils doivent suivre la documentation de l'API (pnpm docs:api), qui donne les noms et formats des champs echanges. " +
-        "La colonne « Nom dans l'API » ci-dessous fait le lien entre les deux.",
+      "Ils doivent suivre la documentation de l'API (pnpm docs:api), qui donne les noms et formats des champs echanges. " +
+      "La colonne « Nom dans l'API » ci-dessous fait le lien entre les deux.",
     ),
     label("Conventions"),
     bullet("Noms en base en snake_case (water_level_cm) ; noms dans l'API en camelCase (waterLevelCm)."),

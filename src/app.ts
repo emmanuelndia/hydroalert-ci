@@ -18,7 +18,9 @@ import { geoRoutes } from "./routes/geo.js";
 import { healthRoutes } from "./routes/health.js";
 import { meRoutes } from "./routes/me.js";
 import { predictionRoutes } from "./routes/predictions.js";
+import { reportRoutes } from "./routes/reports.js";
 import { sensorRoutes } from "./routes/sensors.js";
+import { sosRoutes } from "./routes/sos.js";
 import { usersRoutes } from "./routes/users.js";
 import { zoneRoutes } from "./routes/zones.js";
 
@@ -81,6 +83,8 @@ export function buildApp(options: BuildAppOptions = {}) {
   app.register(alertRoutes);
   app.register(predictionRoutes);
   app.register(geoRoutes);
+  app.register(reportRoutes);
+  app.register(sosRoutes);
 
   return app;
 }

@@ -97,8 +97,8 @@ Regles pour le perimetre backend. Les seuils de risque sont repris du PowerPoint
 
 - Les citoyens peuvent creer un compte ; un compte citoyen est necessaire pour les fonctions personnalisees comme le suivi de zones et les notifications push liees a un appareil.
 - Les SMS peuvent aussi servir a diffuser une alerte sans application mobile ; leur ciblage et le consentement au numero doivent etre definis.
-- Les agents peuvent soumettre une inscription ; le role AGENT et ses droits sensibles ne sont actifs qu'apres validation par un administrateur.
-- La connexion utilise un mot de passe et accepte une adresse e-mail, un identifiant ou un numero de telephone ; le format et l'unicite de l'identifiant restent a definir.
+- Les agents peuvent soumettre une inscription (accountType = AGENT) ; le compte reste inactif (agentRequestStatus = PENDING, connexion refusee 403) jusqu'a validation par un administrateur.
+- La connexion utilise un mot de passe (hache avec scrypt + sel aleatoire) et accepte une adresse e-mail, un identifiant (username optionnel, 3 a 64 caracteres alphanumeriques/._-) ou un numero de telephone ; au moins un e-mail ou un telephone est obligatoire, et chacun des trois champs est unique.
 - Un utilisateur doit avoir un role connu et un statut actif pour acceder aux fonctions protegees.
 - Chaque route privee doit verifier l'identite et le role requis avant d'executer l'action.
 - Un citoyen ne peut consulter ou modifier que ses propres informations et les donnees accessibles au public selon les regles definies.
@@ -109,7 +109,7 @@ Regles pour le perimetre backend. Les seuils de risque sont repris du PowerPoint
 - AGENT : intervenant terrain / secours. Il peut s'auto-assigner un signalement ou une demande SOS libre, traiter leur statut (EN_COURS, RESOLU, REJETE/ANNULEE) et gerer les refuges. La validation d'alertes (ex. VIGILANCE) reste a confirmer si elle lui est ouverte.
 - SUPERVISEUR : responsable de veille / chef de crise. Il valide, cree manuellement, modifie, resout et annule les alertes ; il gere les zones et les capteurs (creation, modification, maintenance, desactivation, rotation de cle, declenchement manuel d'evaluation) ; il supervise les signalements et demandes SOS et peut les assigner ou reassigner a n'importe quel AGENT actif.
 - ADMINISTRATEUR : gouvernance et systeme. Il gere les comptes, approuve les demandes d'inscription AGENT, attribue les roles (dont SUPERVISEUR), modifie les parametres globaux et consulte les journaux d'audit. Le SUPERVISEUR n'a pas acces a la gestion des comptes/roles ni aux parametres systeme.
-- La matrice route-par-route des autorisations reste a finaliser pour le lot 4 (notamment l'eventuelle validation du niveau VIGILANCE par l'AGENT).
+- Les droits des lots 4, 5, 6 et 7 sont en place : SUPERVISEUR et ADMINISTRATEUR gerent alertes, zones et capteurs ; l'ADMINISTRATEUR gere seul les comptes et l'approbation des agents. Reste a confirmer si l'AGENT peut valider le niveau VIGILANCE ; la matrice des lots 8 et 9 sera ouverte a leur implementation.
 - Les mots de passe, lorsqu'ils sont utilises, doivent etre haches ; les jetons et secrets ne doivent pas etre exposes dans les reponses ou les journaux.
 
 
@@ -215,7 +215,7 @@ Demande SOS :
 
 16. Details d'integration a finaliser avec l'equipe
 
-- Seuil de temps pour declarer un capteur hors ligne.
+- Seuil de temps definitif pour declarer un capteur hors ligne (valeur provisoire de 30 minutes en place via SENSOR_OFFLINE_MINUTES).
 - Schema final MQTT, topics, mesures, unites et regles de detection des doublons avec le responsable IoT.
 - Regles de creation ou de mise a jour d'alerte lorsqu'un niveau change.
 - Niveaux qui necessitent la validation d'un superviseur ou d'un agent explicitement autorise avant diffusion.
@@ -227,10 +227,20 @@ Demande SOS :
 - Polygone exact de Riviera 9 Kilos et coordonnees des capteurs.
 
 
-17. Regles provisoires implementees (26/11/2026, a valider par l'equipe)
+17. Regles provisoires et regles implementees (mise a jour 01/12/2026 - v0.5.0)
 
-Ces regles permettent de tester la chaine mesure -> prediction -> alerte avant les decisions de l'equipe.
+Ces regles permettent de tester la chaine mesure -> prediction -> alerte et la gestion operationnelle avant les decisions finales de l'equipe.
 Elles sont regroupees dans le code et configurables ; elles seront ajustees une fois les decisions prises.
+
+Authentification et comptes (src/services/auth.ts, src/services/users.ts) :
+- Inscription CITOYEN active immediatement ; demande AGENT bloquee en PENDING jusqu'a approbation administrateur.
+- Connexion par e-mail, telephone ou username ; jeton JWT Bearer valable 24h (JWT_EXPIRES_IN) ; hachage scrypt.
+- Aucune inscription libre pour SUPERVISEUR ou ADMINISTRATEUR.
+
+Capteurs et zones (src/services/sensors.ts, src/services/zones.ts) :
+- Creation d'un capteur (POST /sensors) : rattachement automatique a la plus petite zone active couvrant le point (ST_Covers) si zoneId est omis ; cle d'acces (ha_sensor_...) stockee uniquement en empreinte SHA-256 et retournee une seule fois (ou lors de POST /sensors/:id/rotate-key).
+- Capteurs silencieux : POST /sensors/check-offline passe HORS_LIGNE les capteurs ACTIF sans communication depuis SENSOR_OFFLINE_MINUTES (30 min par defaut).
+- Zones (POST/PATCH /zones) : validation GeoJSON + PostGIS dans l'emprise ivoirienne, puis reaffectation automatique des capteurs.
 
 Mesures (src/services/ingestion.ts) :
 - Contrat de mesure provisoire : sensorCode, measuredAt (date ISO avec fuseau), waterLevelCm, rainMm, flowRate, batteryPct.

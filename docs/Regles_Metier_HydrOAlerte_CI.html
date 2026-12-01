@@ -1,0 +1,570 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Règles métier — HydrO'Alerte CI</title>
+  <style>
+    :root {
+      --bg: #ffffff;
+      --surface: #f8fafc;
+      --text: #1e293b;
+      --muted: #64748b;
+      --border: #cbd5e1;
+      --border-light: #e2e8f0;
+      --heading: #0f172a;
+      --code-bg: #f1f5f9;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      padding: 2rem 1.25rem 4rem;
+      background: var(--bg);
+      color: var(--text);
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+      font-size: 15px;
+      line-height: 1.65;
+    }
+
+    main {
+      max-width: 900px;
+      margin: 0 auto;
+    }
+
+    header {
+      border-bottom: 2px solid var(--heading);
+      padding-bottom: 1rem;
+      margin-bottom: 2rem;
+    }
+
+    h1 {
+      margin: 0 0 0.4rem;
+      font-size: 1.75rem;
+      color: var(--heading);
+      font-weight: 700;
+    }
+
+    .meta {
+      margin: 0;
+      color: var(--muted);
+      font-size: 0.92rem;
+    }
+
+    nav.toc {
+      background: var(--surface);
+      border: 1px solid var(--border-light);
+      padding: 1rem 1.25rem;
+      margin-bottom: 2.25rem;
+    }
+
+    nav.toc strong {
+      display: block;
+      margin-bottom: 0.5rem;
+      color: var(--heading);
+    }
+
+    nav.toc ol {
+      margin: 0;
+      padding-left: 1.25rem;
+      columns: 2;
+      column-gap: 2rem;
+    }
+
+    @media (max-width: 640px) {
+      nav.toc ol {
+        columns: 1;
+      }
+    }
+
+    nav.toc li {
+      margin: 0.2rem 0;
+      break-inside: avoid;
+    }
+
+    nav.toc a {
+      color: var(--heading);
+      text-decoration: none;
+    }
+
+    nav.toc a:hover {
+      text-decoration: underline;
+    }
+
+    section {
+      margin-bottom: 2.25rem;
+    }
+
+    h2 {
+      font-size: 1.25rem;
+      color: var(--heading);
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 0.35rem;
+      margin: 0 0 0.9rem;
+    }
+
+    h3 {
+      font-size: 1.02rem;
+      color: var(--heading);
+      margin: 1.2rem 0 0.4rem;
+    }
+
+    ul {
+      margin: 0.4rem 0 0.9rem;
+      padding-left: 1.35rem;
+    }
+
+    li {
+      margin: 0.28rem 0;
+    }
+
+    code {
+      font-family: ui-monospace, SFMono-Regular, Consolas, "Liberation Mono", Menlo, monospace;
+      font-size: 0.88em;
+      background: var(--code-bg);
+      padding: 0.12rem 0.35rem;
+      border-radius: 3px;
+      color: var(--heading);
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 0.75rem 0 1.15rem;
+      font-size: 0.93rem;
+    }
+
+    th,
+    td {
+      border: 1px solid var(--border-light);
+      padding: 0.55rem 0.75rem;
+      text-align: left;
+      vertical-align: top;
+    }
+
+    th {
+      background: var(--surface);
+      color: var(--heading);
+      font-weight: 600;
+    }
+
+    .note {
+      background: var(--surface);
+      border-left: 3px solid var(--heading);
+      padding: 0.75rem 1rem;
+      margin: 0.9rem 0;
+      font-size: 0.94rem;
+    }
+
+    @media print {
+      body {
+        padding: 0;
+        font-size: 12px;
+      }
+      nav.toc {
+        break-after: avoid;
+      }
+      section {
+        break-inside: avoid;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <h1>Règles métier — HydrO'Alerte CI</h1>
+      <p class="meta">
+        Règles pour le périmètre backend. Les seuils de risque sont repris du PowerPoint ; les détails du contrat capteur et les niveaux nécessitant une validation doivent être finalisés avec l'équipe.<br />
+        Dernière mise à jour : 01/12/2026 (v0.5.0).
+      </p>
+    </header>
+
+    <nav class="toc">
+      <strong>Sommaire</strong>
+      <ol>
+        <li><a href="#s1">Mesures des capteurs</a></li>
+        <li><a href="#s2">Capteurs</a></li>
+        <li><a href="#s3">Zones et positions</a></li>
+        <li><a href="#s4">Prédictions de risque</a></li>
+        <li><a href="#s5">Seuils et niveaux d'alerte</a></li>
+        <li><a href="#s6">Création et cycle de vie des alertes</a></li>
+        <li><a href="#s7">Notifications</a></li>
+        <li><a href="#s8">Utilisateurs et autorisations</a></li>
+        <li><a href="#s9">Signalements citoyens</a></li>
+        <li><a href="#s10">Demandes SOS</a></li>
+        <li><a href="#s11">Zones suivies et refuges</a></li>
+        <li><a href="#s12">Historique et audit</a></li>
+        <li><a href="#s13">Suppression et désactivation</a></li>
+        <li><a href="#s14">API et erreurs</a></li>
+        <li><a href="#s15">Données minimales obligatoires</a></li>
+        <li><a href="#s16">Détails d'intégration à finaliser</a></li>
+        <li><a href="#s17">Règles provisoires et implémentées</a></li>
+      </ol>
+    </nav>
+
+    <section id="s1">
+      <h2>1. Mesures des capteurs</h2>
+      <ul>
+        <li>Une mesure doit être associée à un capteur connu et actif.</li>
+        <li>Une mesure doit avoir une date de mesure.</li>
+        <li>Une mesure doit contenir au moins une valeur exploitable correspondant au type de capteur.</li>
+        <li>Une mesure doit respecter le schéma convenu avec le responsable IoT.</li>
+        <li>Les valeurs numériques doivent être valides et dans les limites physiques convenues ; une valeur invalide est rejetée et signalée.</li>
+        <li>La valeur de batterie, si elle est fournie, doit être comprise entre <code>0</code> et <code>100</code>.</li>
+        <li>Le niveau d'eau, la pluie et le débit doivent utiliser les unités convenues dans le contrat capteur.</li>
+        <li>Toute mesure acceptée est enregistrée avec sa date de mesure et sa date de réception par le backend.</li>
+        <li>Le backend ne doit pas modifier silencieusement les valeurs originales reçues.</li>
+        <li>Une mesure identique retransmise ne doit pas créer de doublon si une clé d'idempotence ou une règle de détection des doublons est définie.</li>
+        <li>Le backend met à jour la dernière communication et le dernier état connu du capteur à la réception d'une mesure valide.</li>
+        <li>Le seuil de temps après lequel un capteur est considéré hors ligne doit être configurable ou défini par l'équipe.</li>
+      </ul>
+    </section>
+
+    <section id="s2">
+      <h2>2. Capteurs</h2>
+      <ul>
+        <li>Chaque capteur doit avoir un code unique.</li>
+        <li>Un capteur actif peut transmettre des mesures ; un capteur désactivé ou en maintenance ne doit pas alimenter le calcul de risque sans décision explicite.</li>
+        <li>Une clé d'accès de capteur doit être vérifiée avant d'accepter une mesure.</li>
+        <li>Une clé secrète ne doit jamais être conservée ou journalisée en clair.</li>
+        <li>Un capteur peut être rattaché à une zone ; la zone et la position doivent rester cohérentes.</li>
+        <li>Le statut hors ligne est déterminé à partir de l'absence de communication pendant la durée retenue.</li>
+        <li>Une mesure invalide ne doit pas remettre à jour le statut de communication comme si une mesure normale avait été acceptée, sauf décision explicite de suivi technique.</li>
+      </ul>
+    </section>
+
+    <section id="s3">
+      <h2>3. Zones et positions</h2>
+      <ul>
+        <li>Une zone active doit avoir un nom et une géométrie valide.</li>
+        <li>La géométrie d'une zone doit être un polygone ou multipolygone valide dans le système de coordonnées convenu.</li>
+        <li>Une position envoyée en latitude et longitude doit contenir des coordonnées numériques dans les plages autorisées.</li>
+        <li>Une position peut être associée à une zone par calcul géographique PostGIS.</li>
+        <li>Les distances utilisées pour le géorepérage doivent être exprimées en mètres et calculées dans un système géographique adapté.</li>
+        <li>Une zone inactive reste disponible dans l'historique mais ne doit pas être utilisée pour de nouvelles prédictions automatiques.</li>
+        <li><strong>Riviera 9 Kilos</strong>, à Cocody, est la zone pilote retenue dans le PowerPoint.</li>
+        <li>Le polygone exact et les coordonnées des capteurs doivent être intégrés au backend.</li>
+      </ul>
+    </section>
+
+    <section id="s4">
+      <h2>4. Prédictions de risque</h2>
+      <ul>
+        <li>Une prédiction doit être rattachée à une zone connue.</li>
+        <li>Un score de risque doit être un nombre compris entre <code>0</code> et <code>100</code>.</li>
+        <li>Le niveau de risque doit correspondre au score selon les seuils fixes du PowerPoint.</li>
+        <li>Le résultat reçu du service IA doit être validé avant enregistrement ; une réponse invalide ou indisponible ne doit pas être convertie silencieusement en prédiction de succès.</li>
+        <li>Une prédiction conserve sa date, son origine (<code>REGLE</code>, <code>IA</code> ou <code>SIMULATION</code>) et, si disponible, la version du modèle.</li>
+        <li>Une prédiction doit pouvoir être enregistrée sans probabilité ni horizon si le service externe ne les fournit pas.</li>
+        <li>Le backend conserve l'historique des prédictions au lieu d'écraser les anciens résultats.</li>
+        <li>En l'absence du service IA, une règle de substitution ne peut être utilisée que si elle est explicitement retenue pour le prototype et identifiée comme simulation ou règle.</li>
+      </ul>
+    </section>
+
+    <section id="s5">
+      <h2>5. Seuils et niveaux d'alerte</h2>
+      <table>
+        <thead>
+          <tr>
+            <th>Niveau</th>
+            <th>Score de risque</th>
+            <th>Couleur de présentation proposée</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><code>NORMAL</code></td>
+            <td>0 à 39</td>
+            <td>Vert</td>
+          </tr>
+          <tr>
+            <td><code>VIGILANCE</code></td>
+            <td>40 à 64</td>
+            <td>Orange</td>
+          </tr>
+          <tr>
+            <td><code>DANGER</code></td>
+            <td>65 à 84</td>
+            <td>Rouge</td>
+          </tr>
+          <tr>
+            <td><code>EVACUATION</code></td>
+            <td>85 à 100</td>
+            <td>Rouge</td>
+          </tr>
+        </tbody>
+      </table>
+      <ul>
+        <li>Le niveau de risque est la valeur métier de référence ; la couleur sert uniquement à l'affichage.</li>
+        <li>Une alerte ne doit pas être déclenchée sur la seule base d'un score si le score ou la prédiction ne passe pas les validations convenues.</li>
+        <li>Les règles peuvent tenir compte du passage à un niveau supérieur ou du maintien d'un niveau, selon la politique anti-doublon retenue.</li>
+      </ul>
+    </section>
+
+    <section id="s6">
+      <h2>6. Création et cycle de vie des alertes</h2>
+      <ul>
+        <li>Une alerte automatique doit être associée à une zone et, si elle provient d'une prédiction, à cette prédiction.</li>
+        <li>Une alerte créée manuellement doit identifier l'utilisateur autorisé qui l'a créée.</li>
+        <li>Une alerte doit contenir au minimum une zone, un niveau, un message et une date de début.</li>
+        <li>Une alerte qui requiert une validation reste en attente et n'est pas diffusée comme une alerte publiée avant validation.</li>
+        <li>Seul un utilisateur disposant du rôle autorisé peut valider, modifier ou résoudre une alerte.</li>
+        <li>Une alerte validée ou publiée devient active et peut déclencher les notifications prévues.</li>
+        <li>Une alerte résolue ou annulée reste consultable dans l'historique et ne doit plus être diffusée comme active.</li>
+        <li>Une nouvelle prédiction identique ne doit pas créer une nouvelle alerte à chaque calcul ; le backend doit éviter les alertes actives en double pour une même zone et un meme niveau.</li>
+        <li>Une hausse ou une baisse du niveau peut mettre à jour une alerte active ou créer une nouvelle entrée selon une règle de cycle de vie à valider.</li>
+        <li>La date de fin est facultative tant que l'alerte est active ; elle est renseignée lors de sa résolution ou de son expiration.</li>
+      </ul>
+    </section>
+
+    <section id="s7">
+      <h2>7. Notifications</h2>
+      <ul>
+        <li>Une notification est liée à une alerte lorsqu'elle sert à diffuser cette alerte.</li>
+        <li>Le backend enregistre le canal, le destinataire, la date et le résultat de chaque tentative d'envoi.</li>
+        <li>Une notification n'est marquée comme envoyée qu'après confirmation du fournisseur ou du service d'envoi.</li>
+        <li>Un échec d'envoi doit être conservé avec son statut et son erreur utile ; il ne doit pas être présenté comme un succès.</li>
+        <li>Les notifications ne sont envoyées qu'aux utilisateurs, appareils ou groupes correspondant aux règles de ciblage définies.</li>
+        <li>Les jetons Firebase invalides ou révoqués doivent pouvoir être désactivés selon la réponse du fournisseur.</li>
+        <li>Les notifications de doublon doivent être évitées selon une clé ou une règle d'idempotence à définir.</li>
+        <li>SMS, messages vocaux et panneau lumineux ne sont intégrés que si le canal et le fournisseur sont retenus pour le prototype.</li>
+      </ul>
+    </section>
+
+    <section id="s8">
+      <h2>8. Utilisateurs et autorisations</h2>
+      <ul>
+        <li>Les citoyens peuvent créer un compte ; un compte citoyen est nécessaire pour les fonctions personnalisées comme le suivi de zones et les notifications push liées à un appareil.</li>
+        <li>Les SMS peuvent aussi servir à diffuser une alerte sans application mobile ; leur ciblage et le consentement au numéro doivent être définis.</li>
+        <li>Les agents peuvent soumettre une inscription (<code>accountType = AGENT</code>) ; le compte reste inactif (<code>agentRequestStatus = PENDING</code>, connexion refusée <code>403</code>) jusqu'à validation par un administrateur.</li>
+        <li>La connexion utilise un mot de passe (haché avec <code>scrypt</code> + sel aléatoire) et accepte une adresse e-mail, un identifiant (<code>username</code> optionnel, 3 à 64 caractères alphanumériques/<code>._-</code>) ou un numéro de téléphone ; au moins un e-mail ou un téléphone est obligatoire, et chacun des trois champs est unique.</li>
+        <li>Un utilisateur doit avoir un rôle connu et un statut actif pour accéder aux fonctions protégées.</li>
+        <li>Chaque route privée doit vérifier l'identité et le rôle requis avant d'exécuter l'action.</li>
+        <li>Un citoyen ne peut consulter ou modifier que ses propres informations et les données accessibles au public selon les règles définies.</li>
+        <li>La validation et la résolution des alertes sont réservées aux rôles autorisés.</li>
+        <li>Le traitement et l'assignation des signalements et des demandes SOS sont réservés aux rôles autorisés.</li>
+      </ul>
+
+      <table>
+        <thead>
+          <tr>
+            <th>Rôle</th>
+            <th>Responsabilités</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><code>CITOYEN</code></td>
+            <td>Consultation des alertes, suivi de zones, signalements, confirmations, demandes SOS et consultation des refuges.</td>
+          </tr>
+          <tr>
+            <td><code>AGENT</code></td>
+            <td>Intervenant terrain / secours : auto-assignation d'un signalement ou d'une demande SOS libre, traitement de leur statut (<code>EN_COURS</code>, <code>RESOLU</code>, <code>REJETE</code>/<code>ANNULEE</code>) et gestion des refuges. Validation d'alertes (ex. <code>VIGILANCE</code>) à confirmer.</td>
+          </tr>
+          <tr>
+            <td><code>SUPERVISEUR</code></td>
+            <td>Responsable de veille / chef de crise : valide, crée manuellement, modifie, résout et annule les alertes ; gère les zones et les capteurs (création, modification, maintenance, désactivation, rotation de clé, déclenchement manuel) ; supervise les signalements et SOS et peut les assigner ou réassigner à tout <code>AGENT</code> actif.</td>
+          </tr>
+          <tr>
+            <td><code>ADMINISTRATEUR</code></td>
+            <td>Gouvernance et système : gère les comptes, approuve les demandes <code>AGENT</code>, attribue les rôles (dont <code>SUPERVISEUR</code>), modifie les paramètres globaux et consulte les journaux d'audit. Le <code>SUPERVISEUR</code> n'a pas accès à la gestion des comptes/rôles ni aux paramètres système.</td>
+          </tr>
+        </tbody>
+      </table>
+
+      <ul>
+        <li>Les droits des lots 4, 5, 6 et 7 sont en place ; reste à confirmer si l'<code>AGENT</code> peut valider le niveau <code>VIGILANCE</code>. La matrice des lots 8 et 9 sera ouverte à leur implémentation.</li>
+        <li>Les mots de passe, lorsqu'ils sont utilisés, doivent être hachés ; les jetons et secrets ne doivent pas être exposés dans les réponses ou les journaux.</li>
+      </ul>
+    </section>
+
+    <section id="s9">
+      <h2>9. Signalements citoyens</h2>
+      <ul>
+        <li>Un signalement doit avoir un type, une position et une date de création.</li>
+        <li>Une description peut être obligatoire ou facultative selon le formulaire retenu.</li>
+        <li>La position doit être valide et peut être rattachée à une zone.</li>
+        <li>Une photo est facultative ; le backend conserve une référence vers le fichier plutôt que le contenu binaire si le stockage est géré par un service externe.</li>
+        <li>Un signalement commence avec le statut <code>RECU</code>.</li>
+        <li>Un utilisateur autorisé peut faire passer le signalement à <code>EN_COURS</code>, <code>RESOLU</code> ou <code>REJETE</code>.</li>
+        <li><strong>Règle d'assignation hybride (validée le 28/11/2026)</strong> : un <code>AGENT</code> peut s'auto-assigner un signalement libre (non assigné) ; un <code>SUPERVISEUR</code> peut assigner ou réassigner n'importe quel signalement à un <code>AGENT</code> actif.</li>
+        <li>Le changement de statut, l'assignation et l'agent responsable doivent être tracés.</li>
+        <li>Les confirmations d'un même signalement par un même utilisateur ne doivent pas être comptabilisées plusieurs fois.</li>
+        <li>Un signalement n'est pas automatiquement considéré comme confirmé ou comme une alerte officielle.</li>
+      </ul>
+    </section>
+
+    <section id="s10">
+      <h2>10. Demandes SOS</h2>
+      <ul>
+        <li>Une demande SOS doit être associée à un utilisateur et à une position valide.</li>
+        <li>La description peut être facultative.</li>
+        <li>Une demande commence avec le statut <code>RECUE</code> et son traitement doit être visible par les rôles autorisés.</li>
+        <li>Seuls les utilisateurs autorisés peuvent consulter les positions et détails des demandes SOS.</li>
+        <li><strong>Règle d'assignation hybride (validée le 28/11/2026)</strong> : un <code>AGENT</code> peut s'auto-assigner une demande SOS libre ; un <code>SUPERVISEUR</code> peut assigner ou réassigner n'importe quelle demande SOS à un <code>AGENT</code> actif.</li>
+        <li>L'assignation, le changement de statut et la résolution doivent être tracés.</li>
+        <li>Une demande SOS est distincte d'un signalement et ne déclenche pas automatiquement une prédiction d'inondation.</li>
+      </ul>
+    </section>
+
+    <section id="s11">
+      <h2>11. Zones suivies et refuges</h2>
+      <ul>
+        <li>Un utilisateur ne peut pas enregistrer deux fois la même zone dans sa liste de zones suivies.</li>
+        <li>Une zone suivie doit référencer une zone active.</li>
+        <li>La liste de zones suivies est optionnelle et dépend de la décision d'inclure cette fonction dans le MVP.</li>
+        <li>Un refuge ne peut être proposé comme ouvert que si son statut est <code>OUVERT</code> et sa capacité disponible, lorsque ces informations sont gérées.</li>
+        <li>Les données de refuges sont optionnelles et doivent être maintenues par un rôle autorisé.</li>
+      </ul>
+    </section>
+
+    <section id="s12">
+      <h2>12. Historique et audit</h2>
+      <ul>
+        <li>Les mesures, prédictions, alertes et notifications doivent conserver leur historique.</li>
+        <li>La création, la modification, la validation, l'assignation, la résolution et l'annulation d'une alerte doivent être tracées.</li>
+        <li>Les actions importantes sur les utilisateurs, capteurs, zones, signalements et demandes SOS doivent être tracées.</li>
+        <li>Un événement d'audit identifie l'action, l'objet, la date et l'utilisateur ou le système à l'origine de l'action.</li>
+        <li>Les journaux d'audit ne doivent contenir ni mot de passe, ni clé secrète, ni jeton d'authentification.</li>
+        <li>Les enregistrements historiques ne sont pas supprimés lorsqu'une entité est désactivée ou qu'une alerte est résolue.</li>
+      </ul>
+    </section>
+
+    <section id="s13">
+      <h2>13. Suppression et désactivation</h2>
+      <ul>
+        <li>Pas de suppression physique des mesures, prédictions, alertes, notifications, signalements ou demandes SOS dans le MVP.</li>
+        <li>Préférer un statut actif/inactif pour les utilisateurs, zones et capteurs qui ne doivent plus être sélectionnés.</li>
+        <li>Une alerte ou un signalement incorrect est annulé ou rejeté avec une trace plutôt que supprimé.</li>
+        <li>Toute opération de suppression exceptionnelle doit respecter les obligations de protection des données et les besoins d'audit.</li>
+      </ul>
+    </section>
+
+    <section id="s14">
+      <h2>14. API et erreurs</h2>
+      <ul>
+        <li>Toute donnée entrante est validée avant traitement et enregistrement.</li>
+        <li>Une requête invalide renvoie une erreur explicite avec un code HTTP adapté et un message exploitable.</li>
+        <li>Une ressource inexistante renvoie une réponse de type non trouvé et ne crée pas de valeur de remplacement.</li>
+        <li>Une erreur de base de données, de broker MQTT, de service IA ou de fournisseur de notification ne doit pas être masquée comme une opération réussie.</li>
+        <li>Les réponses API ne doivent pas exposer les secrets, les empreintes de clés, les mots de passe ou les données privées non autorisées.</li>
+        <li>Le contrat OpenAPI doit rester aligné sur les validations et formats effectivement implémentés.</li>
+      </ul>
+    </section>
+
+    <section id="s15">
+      <h2>15. Données minimales obligatoires</h2>
+      <table>
+        <thead>
+          <tr>
+            <th>Entité</th>
+            <th>Champs minimaux</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>Capteur</strong></td>
+            <td>Code unique, type de capteur, statut.</td>
+          </tr>
+          <tr>
+            <td><strong>Mesure</strong></td>
+            <td>Capteur connu et autorisé, date de mesure, au moins une valeur mesurée valide.</td>
+          </tr>
+          <tr>
+            <td><strong>Prédiction</strong></td>
+            <td>Zone, score valide (si produit), niveau cohérent avec les seuils, origine et date de prédiction.</td>
+          </tr>
+          <tr>
+            <td><strong>Alerte</strong></td>
+            <td>Zone, niveau, message, date de début, statut.</td>
+          </tr>
+          <tr>
+            <td><strong>Signalement</strong></td>
+            <td>Type, position valide, statut, date de création.</td>
+          </tr>
+          <tr>
+            <td><strong>Demande SOS</strong></td>
+            <td>Utilisateur, position valide, statut, date de création.</td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section id="s16">
+      <h2>16. Détails d'intégration à finaliser avec l'équipe</h2>
+      <ul>
+        <li>Seuil de temps définitif pour déclarer un capteur hors ligne (valeur provisoire de <code>30</code> minutes en place via <code>SENSOR_OFFLINE_MINUTES</code>).</li>
+        <li>Schéma final MQTT, topics, mesures, unités et règles de détection des doublons avec le responsable IoT.</li>
+        <li>Règles de création ou de mise à jour d'alerte lorsqu'un niveau change.</li>
+        <li>Niveaux qui nécessitent la validation d'un superviseur ou d'un agent explicitement autorisé avant diffusion.</li>
+        <li>Délai anti-doublon et canaux de notification actifs pour le prototype.</li>
+        <li>Rôles définitifs et autorisations associées.</li>
+        <li>Utilisation des zones suivies, confirmations citoyennes, demandes SOS et refuges dans le MVP.</li>
+        <li>Contrat et disponibilité du service IA ; comportement du backend si ce service est indisponible.</li>
+        <li>Politique de conservation des données personnelles et des photos de signalement.</li>
+        <li>Polygone exact de Riviera 9 Kilos et coordonnées des capteurs.</li>
+      </ul>
+    </section>
+
+    <section id="s17">
+      <h2>17. Règles provisoires et règles implémentées (v0.5.0 — 01/12/2026)</h2>
+      <div class="note">
+        Ces règles permettent de tester la chaîne <code>mesure → prédiction → alerte</code> et la gestion opérationnelle avant les décisions finales de l'équipe. Elles sont regroupées dans le code et configurables.
+      </div>
+
+      <h3>Authentification et comptes (<code>src/services/auth.ts</code>, <code>src/services/users.ts</code>)</h3>
+      <ul>
+        <li>Inscription <code>CITOYEN</code> active immédiatement ; demande <code>AGENT</code> bloquée en <code>PENDING</code> jusqu'à approbation administrateur.</li>
+        <li>Connexion par e-mail, téléphone ou <code>username</code> ; jeton JWT Bearer valable 24h (<code>JWT_EXPIRES_IN</code>) ; hachage <code>scrypt</code>.</li>
+        <li>Aucune inscription libre pour <code>SUPERVISEUR</code> ou <code>ADMINISTRATEUR</code>.</li>
+      </ul>
+
+      <h3>Capteurs et zones (<code>src/services/sensors.ts</code>, <code>src/services/zones.ts</code>)</h3>
+      <ul>
+        <li>Création d'un capteur (<code>POST /sensors</code>) : rattachement automatique à la plus petite zone active couvrant le point (<code>ST_Covers</code>) si <code>zoneId</code> est omis ; clé d'accès (<code>ha_sensor_...</code>) stockée uniquement en empreinte SHA-256 et retournée une seule fois (ou lors de <code>POST /sensors/:id/rotate-key</code>).</li>
+        <li>Capteurs silencieux : <code>POST /sensors/check-offline</code> passe <code>HORS_LIGNE</code> les capteurs <code>ACTIF</code> sans communication depuis <code>SENSOR_OFFLINE_MINUTES</code> (30 min par défaut).</li>
+        <li>Zones (<code>POST/PATCH /zones</code>) : validation GeoJSON + PostGIS dans l'emprise ivoirienne, puis réaffectation automatique des capteurs.</li>
+      </ul>
+
+      <h3>Mesures (<code>src/services/ingestion.ts</code>)</h3>
+      <ul>
+        <li>Contrat provisoire : <code>sensorCode</code>, <code>measuredAt</code> (ISO avec fuseau), <code>waterLevelCm</code>, <code>rainMm</code>, <code>flowRate</code>, <code>batteryPct</code>.</li>
+        <li>Limites provisoires : niveau d'eau 0 à 1000 cm, pluie 0 à 500 mm, débit positif, batterie 0 à 100, date de mesure au plus 5 minutes après la réception.</li>
+        <li>Un capteur <code>NIVEAU_EAU</code> doit fournir <code>waterLevelCm</code>, un capteur <code>PLUIE</code> <code>rainMm</code>, un capteur <code>DEBIT</code> <code>flowRate</code>.</li>
+        <li>Capteur <code>EN_MAINTENANCE</code> ou <code>DESACTIVE</code> : mesure refusée. Capteur <code>HORS_LIGNE</code> : mesure acceptée et capteur remis <code>ACTIF</code>.</li>
+        <li>Idempotence : une seule mesure par capteur et par date de mesure (contrainte unique en base).</li>
+        <li>Une mesure refusée ne modifie ni la dernière communication ni l'état du capteur.</li>
+      </ul>
+
+      <h3>Calcul du risque (<code>src/services/risk-evaluation.ts</code>)</h3>
+      <ul>
+        <li>Règle provisoire, origine <code>REGLE</code>, version <code>regle-provisoire-v1</code>.</li>
+        <li>Données : dernière mesure de niveau d'eau de chaque capteur <code>ACTIF</code> de la zone sur les 60 dernières minutes, et cumul de pluie sur la même période (cumul le plus élevé si plusieurs pluviomètres).</li>
+        <li>Formule : <code>min(100, arrondi(niveau max / niveau critique × 100) + min(15, pluie cumulée en mm))</code>, avec niveau critique par défaut = <code>100 cm</code> (<code>RULE_CRITICAL_WATER_LEVEL_CM</code>).</li>
+        <li>Sans donnée exploitable, aucune prédiction n'est créée. Activée par défaut en développement, désactivée en production (<code>RISK_EVALUATOR</code>).</li>
+      </ul>
+
+      <h3>Alertes (<code>src/services/alerting.ts</code>)</h3>
+      <ul>
+        <li>Une seule alerte ouverte (<code>EN_ATTENTE_VALIDATION</code> ou <code>ACTIVE</code>) par zone.</li>
+        <li>Prédiction <code>NORMAL</code> sans alerte ouverte : rien.</li>
+        <li>Niveau d'alerte sans alerte ouverte : création (numéro <code>ALR-AAAAMMJJ-XXXXXX</code>).</li>
+        <li>Même niveau que l'alerte ouverte : rien (anti-doublon). Niveau supérieur : escalade (niveau, prédiction, titre et message mis à jour ; statut conservé).</li>
+        <li>Niveau inférieur ou <code>NORMAL</code> : rien ; la désescalade et la résolution restent des actions humaines.</li>
+        <li>Les niveaux listés dans <code>ALERT_VALIDATION_LEVELS</code> sont créés <code>EN_ATTENTE_VALIDATION</code> ; les autres sont publiés <code>ACTIVE</code> (vide par défaut).</li>
+      </ul>
+
+      <h3>Décisions attendues de l'équipe</h3>
+      <ul>
+        <li>Formule de risque et niveau critique, ou remplacement par le service IA.</li>
+        <li>Niveaux nécessitant une validation avant diffusion.</li>
+        <li>Politique d'escalade et de désescalade des alertes.</li>
+      </ul>
+    </section>
+  </main>
+</body>
+</html>

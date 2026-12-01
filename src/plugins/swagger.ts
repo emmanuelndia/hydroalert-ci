@@ -17,7 +17,7 @@ const swaggerPluginImplementation: FastifyPluginAsync<{ publicUrl: string }> = a
         title: "HydrO'Alerte CI - API backend",
         description:
           "API de consultation des zones, capteurs, mesures, predictions et alertes. Les donnees de developpement sont fictives.",
-        version: "0.5.0",
+        version: "0.6.0",
       },
       components: {
         securitySchemes: {
@@ -40,6 +40,8 @@ const swaggerPluginImplementation: FastifyPluginAsync<{ publicUrl: string }> = a
         { name: "Alertes" },
         { name: "Predictions", description: "Historique des evaluations du risque par zone" },
         { name: "Cartographie", description: "Donnees GeoJSON et recherches geographiques (WGS 84)" },
+        { name: "Signalements", description: "Signalements citoyens geolocalises et confirmations" },
+        { name: "SOS", description: "Demandes d'urgence SOS et coordination des secours" },
       ],
     },
     transform: jsonSchemaTransform,

@@ -1,0 +1,102 @@
+Choix de fonctionnement du backend - HydrO'Alerte CI
+
+Document de reference des regles operationnelles retenues et implementees dans le backend,
+ainsi que des points a trancher avant les prochains lots.
+Derniere mise a jour : 01/12/2026 (apres Lot 4 et Option A / v0.5.0).
+
+
+1. Comptes, inscription et connexion (Lot 4)
+
+- Inscription libre CITOYEN (POST /auth/register, accountType = CITOYEN) :
+  * Compte actif immediatement (role = CITOYEN, isActive = true, agentRequestStatus = NONE).
+- Demande d'inscription AGENT (POST /auth/register, accountType = AGENT) :
+  * Compte cree avec role = AGENT, isActive = false et agentRequestStatus = PENDING.
+  * L'utilisateur ne peut pas se connecter (403 ACCOUNT_PENDING) tant qu'un ADMINISTRATEUR n'a pas approuve sa demande.
+  * Approbation par ADMINISTRATEUR (POST /users/:id/approve-agent) -> isActive = true, agentRequestStatus = APPROVED.
+  * Refus par ADMINISTRATEUR (POST /users/:id/reject-agent) -> isActive = false, agentRequestStatus = REJECTED.
+- Roles SUPERVISEUR et ADMINISTRATEUR :
+  * Aucune inscription libre possible.
+  * Attribues uniquement par un ADMINISTRATEUR existant via PATCH /users/:id (ou seed local).
+- Coordonnees et unicite :
+  * Au moins une adresse e-mail ou un numero de telephone est obligatoire a l'inscription.
+  * L'identifiant (username) est optionnel.
+  * email, phone et username sont chacun strictement uniques (409 CONFLICT en cas de doublon).
+- Connexion (POST /auth/login) :
+  * Par mot de passe (hache avec scrypt + sel aleatoire) et un identifiant libre : email, phone ou username.
+  * Retourne un jeton JWT Bearer valable 24h par defaut (JWT_EXPIRES_IN).
+- Securite des comptes admin :
+  * Un administrateur ne peut ni se desactiver ni se retirer son propre role ADMINISTRATEUR.
+  * La reinitialisation d'un mot de passe oublie passe par l'administrateur (POST /users/:id/reset-password) pour le prototype ; l'envoi d'OTP par SMS/e-mail est reporte.
+- Appareils de notification :
+  * Un utilisateur connecte peut enregistrer ou supprimer ses jetons FCM (POST /me/devices, DELETE /me/devices/:token).
+
+
+2. Roles et droits d'acces (Matrice en vigueur)
+
+- Consultation publique (sans authentification) :
+  * GET /health, GET /health/live, GET /docs, GET /docs/json
+  * GET /zones, GET /zones/:id, GET /zones/geojson, GET /zones/locate
+  * GET /sensors, GET /sensors/:id, GET /sensors/:id/measurements, GET /sensors/geojson, GET /sensors/nearby
+  * GET /predictions, GET /alerts, GET /alerts/:id
+- Utilisateur connecte (tout role actif) :
+  * GET /me, PATCH /me, POST /me/password, POST /me/devices, DELETE /me/devices/:token
+- SUPERVISEUR et ADMINISTRATEUR :
+  * Alertes : POST /alerts (manuelle), POST /alerts/:id/validate, PATCH /alerts/:id, POST /alerts/:id/resolve, POST /alerts/:id/cancel
+  * Zones : POST /zones, PATCH /zones/:id
+  * Capteurs : POST /sensors, PATCH /sensors/:id, POST /sensors/:id/rotate-key, POST /sensors/check-offline
+- ADMINISTRATEUR uniquement :
+  * Comptes : GET /users, GET /users/:id, POST /users/:id/approve-agent, POST /users/:id/reject-agent, PATCH /users/:id, POST /users/:id/reset-password
+- Point en suspens :
+  * Confirmer si l'AGENT doit rester uniquement sur Signalements / SOS / Refuges, ou pouvoir aussi valider les alertes de niveau VIGILANCE.
+
+
+3. Zones et capteurs (Lots 5 et 6)
+
+- Zones :
+  * Geometrie PostGIS MultiPolygon en WGS 84 (SRID 4326), verifiee dans l'emprise de la Cote d'Ivoire.
+  * Toute creation ou modification de geometrie/statut actif reaffecte automatiquement les capteurs a la plus petite zone active qui les couvre.
+- Capteurs :
+  * Rattachement automatique a la plus petite zone active couvrant la position (ST_Covers) si zoneId n'est pas fourni a la creation.
+  * Cle d'acces generee (ha_sensor_...) stockee uniquement sous forme d'empreinte SHA-256 (access_key_hash) et affichee une seule fois a la creation ou lors d'une rotation.
+  * Un capteur EN_MAINTENANCE ou DESACTIVE refuse les mesures. Un capteur HORS_LIGNE redevient ACTIF s'il envoie une mesure valide.
+  * Detection des capteurs silencieux : tout capteur ACTIF sans communication depuis SENSOR_OFFLINE_MINUTES (30 min par defaut) passe HORS_LIGNE lors de POST /sensors/check-offline.
+
+
+4. Predictions et cycle de vie des alertes (Lot 7)
+
+- Seuils de risque fixes :
+  * NORMAL (0-39, vert), VIGILANCE (40-64, orange), DANGER (65-84, rouge), EVACUATION (85-100, rouge).
+- Regle anti-doublon :
+  * Une seule alerte ouverte (EN_ATTENTE_VALIDATION ou ACTIVE) par zone a un instant donne.
+  * Meme niveau -> aucune nouvelle alerte. Niveau superieur -> escalade de l'alerte ouverte.
+  * Baisse de niveau -> pas de desescalade automatique ; la resolution ou l'annulation reste une action humaine (SUPERVISEUR / ADMINISTRATEUR).
+- Validation avant diffusion :
+  * Les niveaux listes dans ALERT_VALIDATION_LEVELS sont crees en EN_ATTENTE_VALIDATION (non exposes comme alertes actives sur la carte) jusqu'a validation humaine.
+- Conservation :
+  * Aucune suppression physique des mesures, predictions ou alertes.
+
+
+5. Regles retenues et choix a trancher pour les prochains lots
+
+5.1 Lot 9 - Signalements citoyens et Demandes SOS (implementes en v0.6.0)
+- Regles validees et implementees :
+  * Compte connecte requis pour POST /reports et POST /sos ; rattachement automatique a la plus petite zone active PostGIS (ou null hors zone).
+  * Photos de signalement : champ optionnel photoUrl (URL http(s) ou chemin relatif /...) pour le prototype.
+  * Confirmations citoyennes : POST /reports/:id/confirmations (une seule confirmation par utilisateur, 409 en cas de doublon).
+  * Confidentialite SOS : GET /sos/me permet au citoyen de voir ses propres demandes ; GET /sos et GET /sos/:id sont strictement reserves a AGENT, SUPERVISEUR et ADMINISTRATEUR.
+  * Assignation hybride (PATCH /reports/:id, PATCH /sos/:id) : un AGENT peut s'auto-assigner un element libre et traiter ceux qui lui sont assignes ; un SUPERVISEUR ou ADMINISTRATEUR peut assigner ou reassigner a tout AGENT actif.
+  * Un signalement ou un SOS ne declenche jamais automatiquement une prediction ou une alerte officielle.
+- A trancher pour la suite :
+  * [ ] Refuges et Zones suivies : a ajouter si retenus dans le perimetre final du prototype.
+
+5.2 Lot 8 - Notifications
+- Regle deja prevue :
+  * Mode SIMULATION par defaut tant que Firebase Admin / FCM n'est pas configure ; aucune notification en echec n'est marquee ENVOYEE.
+- Points a trancher avant de coder le Lot 8 :
+  * [ ] SMS : reste en mode simule pour la soutenance, ou fournisseur reel (ex. Orange CI) ?
+  * [ ] Delai anti-doublon entre deux notifications pour une meme alerte/zone.
+
+5.3 Lot 10 - Tableau de bord et temps reel
+- Points a trancher avec Arielle et Soro :
+  * [ ] Indicateurs exacts attendus sur GET /dashboard/summary.
+  * [ ] Besoin reel de WebSocket/SSE vs rafraichissement periodique cote client.

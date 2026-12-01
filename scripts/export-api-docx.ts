@@ -66,6 +66,12 @@ const VERSION_HISTORY = [
     changes:
       "Gestion operationnelle (lots 5, 6 et 7, reservee a SUPERVISEUR / ADMINISTRATEUR) : cycle de vie des alertes (POST /alerts, validate, PATCH, resolve, cancel), administration des zones GeoJSON (POST/PATCH /zones) et gestion des capteurs (POST/PATCH /sensors, rotate-key, check-offline).",
   },
+  {
+    version: "0.6.0",
+    date: "01/12/2026",
+    changes:
+      "Signalements citoyens et demandes SOS (lot 9) : creation geolocalisee (POST /reports, POST /sos), confirmations citoyennes (POST /reports/:id/confirmations), suivi personnel (GET /sos/me), consultation restreinte des SOS (GET /sos) et traitement avec assignation hybride AGENT / SUPERVISEUR (PATCH /reports/:id, PATCH /sos/:id).",
+  },
 ];
 
 /** Adresse de l'API, lue dans servers[0].url de la specification (variable API_PUBLIC_URL). */
