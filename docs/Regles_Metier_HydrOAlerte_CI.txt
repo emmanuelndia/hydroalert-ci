@@ -95,12 +95,21 @@ Regles pour le perimetre backend. Les seuils de risque sont repris du PowerPoint
 
 8. Utilisateurs et autorisations
 
+- Les citoyens peuvent creer un compte ; un compte citoyen est necessaire pour les fonctions personnalisees comme le suivi de zones et les notifications push liees a un appareil.
+- Les SMS peuvent aussi servir a diffuser une alerte sans application mobile ; leur ciblage et le consentement au numero doivent etre definis.
+- Les agents peuvent soumettre une inscription ; le role AGENT et ses droits sensibles ne sont actifs qu'apres validation par un administrateur.
+- La connexion utilise un mot de passe et accepte une adresse e-mail, un identifiant ou un numero de telephone ; le format et l'unicite de l'identifiant restent a definir.
 - Un utilisateur doit avoir un role connu et un statut actif pour acceder aux fonctions protegees.
 - Chaque route privee doit verifier l'identite et le role requis avant d'executer l'action.
 - Un citoyen ne peut consulter ou modifier que ses propres informations et les donnees accessibles au public selon les regles definies.
 - La validation et la resolution des alertes sont reservees aux roles autorises.
 - Le traitement et l'assignation des signalements et des demandes SOS sont reserves aux roles autorises.
-- Les roles definitifs et les droits associes doivent etre valides par l'equipe.
+- Les roles retenus sont CITOYEN, AGENT, SUPERVISEUR et ADMINISTRATEUR.
+- CITOYEN : consultation des alertes, suivi de zones, signalements, confirmations, demandes SOS et consultation des refuges.
+- AGENT : intervenant terrain / secours. Il peut s'auto-assigner un signalement ou une demande SOS libre, traiter leur statut (EN_COURS, RESOLU, REJETE/ANNULEE) et gerer les refuges. La validation d'alertes (ex. VIGILANCE) reste a confirmer si elle lui est ouverte.
+- SUPERVISEUR : responsable de veille / chef de crise. Il valide, cree manuellement, modifie, resout et annule les alertes ; il gere les zones et les capteurs (creation, modification, maintenance, desactivation, rotation de cle, declenchement manuel d'evaluation) ; il supervise les signalements et demandes SOS et peut les assigner ou reassigner a n'importe quel AGENT actif.
+- ADMINISTRATEUR : gouvernance et systeme. Il gere les comptes, approuve les demandes d'inscription AGENT, attribue les roles (dont SUPERVISEUR), modifie les parametres globaux et consulte les journaux d'audit. Le SUPERVISEUR n'a pas acces a la gestion des comptes/roles ni aux parametres systeme.
+- La matrice route-par-route des autorisations reste a finaliser pour le lot 4 (notamment l'eventuelle validation du niveau VIGILANCE par l'AGENT).
 - Les mots de passe, lorsqu'ils sont utilises, doivent etre haches ; les jetons et secrets ne doivent pas etre exposes dans les reponses ou les journaux.
 
 
@@ -112,7 +121,8 @@ Regles pour le perimetre backend. Les seuils de risque sont repris du PowerPoint
 - Une photo est facultative ; le backend conserve une reference vers le fichier plutot que le contenu binaire si le stockage est gere par un service externe.
 - Un signalement commence avec le statut RECU.
 - Un utilisateur autorise peut faire passer le signalement a EN_COURS, RESOLU ou REJETE.
-- Le changement de statut et l'agent responsable doivent etre traces.
+- Regle d'assignation hybride (validee le 28/11/2026) : un AGENT peut s'auto-assigner un signalement libre (non assigne) ; un SUPERVISEUR peut assigner ou reassigner n'importe quel signalement a un AGENT actif.
+- Le changement de statut, l'assignation et l'agent responsable doivent etre traces.
 - Les confirmations d'un meme signalement par un meme utilisateur ne doivent pas etre comptabilisees plusieurs fois.
 - Un signalement n'est pas automatiquement considere comme confirme ou comme une alerte officielle.
 
@@ -123,6 +133,7 @@ Regles pour le perimetre backend. Les seuils de risque sont repris du PowerPoint
 - La description peut etre facultative.
 - Une demande commence avec le statut RECUE et son traitement doit etre visible par les roles autorises.
 - Seuls les utilisateurs autorises peuvent consulter les positions et details des demandes SOS.
+- Regle d'assignation hybride (validee le 28/11/2026) : un AGENT peut s'auto-assigner une demande SOS libre ; un SUPERVISEUR peut assigner ou reassigner n'importe quelle demande SOS a un AGENT actif.
 - L'assignation, le changement de statut et la resolution doivent etre traces.
 - Une demande SOS est distincte d'un signalement et ne declenche pas automatiquement une prediction d'inondation.
 

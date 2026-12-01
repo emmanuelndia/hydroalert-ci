@@ -19,9 +19,9 @@ services:
         value: production
       - key: HOST
         value: 0.0.0.0
-      # Render place un proxy devant l'API : l'adresse du client est lue dans X-Forwarded-For.
+      # Nombre de proxys de confiance devant l'API. "true" est a eviter : le client pourrait falsifier son adresse.
       - key: TRUST_PROXY
-        value: "true"
+        value: "1"
       # Requetes autorisees par minute et par adresse IP (0 desactive la limite).
       - key: RATE_LIMIT_MAX
         value: "120"

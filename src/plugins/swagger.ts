@@ -17,10 +17,23 @@ const swaggerPluginImplementation: FastifyPluginAsync<{ publicUrl: string }> = a
         title: "HydrO'Alerte CI - API backend",
         description:
           "API de consultation des zones, capteurs, mesures, predictions et alertes. Les donnees de developpement sont fictives.",
-        version: "0.3.1",
+        version: "0.4.0",
+      },
+      components: {
+        securitySchemes: {
+          bearerAuth: {
+            type: "http",
+            scheme: "bearer",
+            bearerFormat: "JWT",
+            description: "Jeton obtenu via POST /auth/login",
+          },
+        },
       },
       tags: [
         { name: "Sante", description: "Disponibilite de l'API et de la base" },
+        { name: "Authentification", description: "Inscription et connexion par mot de passe" },
+        { name: "Profil", description: "Compte connecte et appareils de notification" },
+        { name: "Utilisateurs", description: "Administration des comptes et validation des agents" },
         { name: "Zones" },
         { name: "Capteurs" },
         { name: "Mesures" },

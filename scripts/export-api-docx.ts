@@ -11,22 +11,17 @@
 import "dotenv/config";
 import { writeFileSync } from "node:fs";
 import { resolve } from "node:path";
-import {
-  AlignmentType,
-  BorderStyle,
-  Document,
-  HeadingLevel,
-  Packer,
-  PageBreak,
-  Paragraph,
-  ShadingType,
-  Table,
-  TableCell,
-  TableRow,
-  TextRun,
-  WidthType,
-} from "docx";
+import { Document, HeadingLevel, Packer, type Paragraph, type Table } from "docx";
 import { buildApp } from "../src/app.js";
+import {
+  bullet,
+  code,
+  heading,
+  label,
+  para,
+  table,
+  titlePage as buildTitlePage,
+} from "./lib/docx-helpers.js";
 
 const VERSION_HISTORY = [
   {
@@ -58,6 +53,12 @@ const VERSION_HISTORY = [
     date: "26/11/2026",
     changes:
       "Protection de l'API : limite de 120 requetes par minute et par adresse IP (erreur 429 RATE_LIMITED, hors routes de sante), corps de requete limite a 100 Ko (erreur 413), en-tetes de securite HTTP. Aucun changement de format sur les reponses.",
+  },
+  {
+    version: "0.4.0",
+    date: "28/11/2026",
+    changes:
+      "Authentification et comptes (lot 4) : POST /auth/register (citoyen ou demande agent), POST /auth/login (JWT Bearer via e-mail, identifiant ou telephone), gestion du profil et appareils (/me, /me/devices), administration et validation des agents (/users, reserve a ADMINISTRATEUR).",
   },
 ];
 
@@ -245,52 +246,6 @@ function collectEnums(spec: Spec) {
   return new Map([...enums.entries()].sort(([a], [b]) => a.localeCompare(b)));
 }
 
-/* ---------- Mise en forme Word ---------- */
-
-const HEADER_FILL = "1F4E79";
-const border = { style: BorderStyle.SINGLE, size: 4, color: "BFBFBF" };
-const cellBorders = { top: border, bottom: border, left: border, right: border };
-
-function cell(text: string, header = false) {
-  return new TableCell({
-    borders: cellBorders,
-    margins: { top: 60, bottom: 60, left: 100, right: 100 },
-    ...(header && { shading: { type: ShadingType.CLEAR, color: "auto", fill: HEADER_FILL } }),
-    children: [
-      new Paragraph({
-        children: [new TextRun({ text, size: 18, bold: header, color: header ? "FFFFFF" : "000000" })],
-      }),
-    ],
-  });
-}
-
-function table(headers: string[], rows: string[][]) {
-  return new Table({
-    width: { size: 100, type: WidthType.PERCENTAGE },
-    rows: [
-      new TableRow({ tableHeader: true, children: headers.map((h) => cell(h, true)) }),
-      ...rows.map((row) => new TableRow({ children: row.map((value) => cell(value)) })),
-    ],
-  });
-}
-
-const heading = (text: string, level: (typeof HeadingLevel)[keyof typeof HeadingLevel]) =>
-  new Paragraph({ text, heading: level, spacing: { before: 240, after: 120 } });
-
-const para = (text: string) => new Paragraph({ children: [new TextRun(text)], spacing: { after: 100 } });
-
-const bullet = (text: string) => new Paragraph({ text, bullet: { level: 0 } });
-
-const code = (text: string) =>
-  new Paragraph({
-    shading: { type: ShadingType.CLEAR, color: "auto", fill: "F2F2F2" },
-    spacing: { after: 120 },
-    children: [new TextRun({ text, font: "Consolas", size: 18 })],
-  });
-
-const label = (text: string) =>
-  new Paragraph({ spacing: { before: 120, after: 60 }, children: [new TextRun({ text, bold: true })] });
-
 function exampleUrl(path: string, op: Operation) {
   const url = path.replace(/\{(\w+)\}/g, "<$1>");
   const query = (op.parameters ?? [])
@@ -354,34 +309,11 @@ async function main() {
   const generatedAt = new Date().toLocaleDateString("fr-FR", { timeZone: "UTC" });
   const enums = collectEnums(spec);
 
-  const titlePage = [
-    new Paragraph({ spacing: { before: 2400 } }),
-    new Paragraph({
-      alignment: AlignmentType.CENTER,
-      children: [new TextRun({ text: "HydrO'Alerte CI", bold: true, size: 56, color: HEADER_FILL })],
-    }),
-    new Paragraph({
-      alignment: AlignmentType.CENTER,
-      spacing: { after: 400 },
-      children: [new TextRun({ text: "Documentation de l'API backend", size: 36 })],
-    }),
-    new Paragraph({
-      alignment: AlignmentType.CENTER,
-      children: [new TextRun({ text: `Version ${version} - generee le ${generatedAt}`, size: 24 })],
-    }),
-    new Paragraph({
-      alignment: AlignmentType.CENTER,
-      spacing: { before: 600 },
-      children: [
-        new TextRun({
-          text: "Document genere automatiquement a partir du code (pnpm docs:api). Ne pas modifier a la main.",
-          italics: true,
-          size: 20,
-        }),
-      ],
-    }),
-    new Paragraph({ children: [new PageBreak()] }),
-  ];
+  const titlePage = buildTitlePage({
+    title: "Documentation de l'API backend",
+    versionLine: `Version ${version} - generee le ${generatedAt}`,
+    note: "Document genere automatiquement a partir du code (pnpm docs:api). Ne pas modifier a la main.",
+  });
 
   const general = [
     heading("1. Generalites", HeadingLevel.HEADING_1),

@@ -47,6 +47,7 @@ Lot 3 - API de base et documentation
 - [x] Ajouter la validation des parametres et corps de requetes avec Zod.
 - [x] Definir un format coherent pour les erreurs API.
 - [x] Ajouter Swagger / OpenAPI et documenter les endpoints disponibles.
+- [x] Recenser les routes disponibles et les routes futures dans Routes_API_HydrOAlerte_CI.txt.
 - [x] Implementer les endpoints de consultation des zones et capteurs.
 - [x] Implementer les endpoints de consultation des mesures et historiques.
 - [x] Implementer la pagination et les filtres necessaires aux listes.
@@ -54,10 +55,14 @@ Lot 3 - API de base et documentation
 
 
 Lot 4 - Utilisateurs, authentification et autorisations
-- [ ] Confirmer le mode d'inscription et de connexion : mot de passe ou code SMS.
+- [x] Confirmer l'inscription citoyen/agent et la connexion par mot de passe avec e-mail, identifiant ou telephone.
+- [x] Confirmer que les roles sensibles des agents sont attribues apres validation par un administrateur.
+- [ ] Definir le format de l'identifiant, l'unicite des coordonnees et les parcours de verification/recuperation de compte.
+- [x] Definir les responsabilites du SUPERVISEUR (alertes, zones/capteurs, assignation SOS/signalements) et la regle d'assignation hybride (28/11/2026).
+- [ ] Finaliser la matrice de permissions par role et endpoint (ex. droit de validation VIGILANCE pour AGENT).
 - [ ] Implementer la creation et la consultation des comptes selon le parcours retenu.
-- [ ] Hacher les mots de passe si une authentification par mot de passe est retenue.
-- [ ] Emettre et verifier les jetons JWT si cette methode est retenue.
+- [ ] Hacher les mots de passe et implementer la politique de reinitialisation.
+- [ ] Emettre et verifier les jetons de session retenus.
 - [ ] Implementer les roles et les protections de routes.
 - [ ] Verifier les autorisations pour valider une alerte et traiter un signalement ou une demande SOS.
 - [ ] Enregistrer les jetons Firebase des appareils si les notifications push sont dans le MVP.
@@ -167,20 +172,3 @@ Lot 13 - Preparation de la demonstration
 - [ ] Preparer un plan de secours avec donnees de demonstration si une integration externe est indisponible.
 
 
-Dependances externes a obtenir
-
-- Responsable IoT : topics MQTT, format final des mesures, unites, frequence et identifiants de capteur.
-- Responsable IA : endpoint, authentification, schema d'entree/sortie, seuils et comportement en cas d'erreur.
-- Responsable mobile : besoins d'authentification, jetons Firebase et formats de notifications.
-- Responsable web : donnees de carte, indicateurs, filtres et choix de mise a jour temps reel.
-- Equipe : roles, validation des alertes, perimetre MVP et plan de demonstration. Le site pilote est Riviera 9 Kilos ; le polygone reste a fournir.
-
-
-Ordre recommande pour un MVP backend
-
-- D'abord : Lot 0, Lot 1, Lot 2 et Lot 3.
-- Puis : Lot 5 pour enregistrer des mesures et Lot 6 pour exposer les zones.
-- Ensuite : Lot 7 pour produire des alertes et Lot 8 pour les diffuser.
-- Enfin : integrer les fonctions retenues des lots 4, 9, 10, 11 et 12, puis preparer la demonstration du lot 13.
-- La chaine minimale a demontrer est : reception d'une mesure, enregistrement, evaluation du risque, creation d'une alerte et mise a disposition par API.
-- Les actions a effectuer ou faire confirmer par Levi sont detaillees dans Taches_Utilisateur_HydrOAlerte_CI.txt.

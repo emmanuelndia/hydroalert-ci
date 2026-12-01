@@ -148,7 +148,7 @@ Toutes les variables sont décrites dans [`.env.example`](.env.example). Elles s
 | `RISK_EVALUATOR` | `rule` (`none` en production) | Calcul du risque après chaque mesure : règle provisoire ou désactivé |
 | `RULE_CRITICAL_WATER_LEVEL_CM` | `100` | Niveau d'eau (cm) qui correspond à un score de 100 |
 | `ALERT_VALIDATION_LEVELS` | vide | Niveaux d'alerte qui attendent une validation humaine |
-| `TRUST_PROXY` | `false` (`true` sur Render) | Lire l'adresse du client derrière un proxy |
+| `TRUST_PROXY` | `false` (`1` sur Render) | Nombre de proxys de confiance pour lire l'adresse du client (éviter `true`, falsifiable) |
 | `RATE_LIMIT_MAX` | `120` | Requêtes par minute et par IP (`0` = pas de limite) |
 | `LOG_LEVEL` | `info` | Niveau de détail des journaux |
 
